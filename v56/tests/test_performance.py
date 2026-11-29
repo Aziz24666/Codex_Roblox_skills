@@ -178,3 +178,163 @@ class CaptureTests(unittest.TestCase):
         capture["summary"].update({"expected_clients": 10, "observed_clients": 10})
         for sample in capture["samples"]:
             for n in range(3, 11):
+                sample["clients"].append({
+                    "client_slot": f"client-{n}", "fresh": True, "memory_mb": 300,
+                    "frame_time": frame_fixture(30),
+                    "network": {"rtt_p50_ms": 10, "rtt_p95_ms": 20, "jitter_p95_ms": 1, "probe_sent_count": 10, "probe_timeout_count": 0},
+                    "device": {"touch_enabled": False, "keyboard_enabled": True, "gamepad_enabled": False, "viewport_x": 1920, "viewport_y": 1080},
+                })
+            sample["server"]["player_count"] = 10
+        performance.validate_capture(capture)
+        capture["run"]["allowed_test_place_id"] = 99999
+        with self.assertRaisesRegex(performance.PerformanceError, "exact explicitly allowed"):
+            performance.validate_capture(capture)
+
+    def test_constrained_network_requires_operator_attestation(self):
+        capture = sample_capture()
+        capture["run"]["network_inbound_latency_ms"] = 80
+        capture["run"]["network_simulator_applied"] = False
+        self.assertEqual(performance.assess_quality(capture)["status"], "incomplete")
+
+    def test_memory_and_frame_metrics_are_extracted(self):
+        metrics = performance.session_metrics(sample_capture())
+        self.assertGreater(metrics["server_memory_peak_mb"], 100)
+        self.assertGreater(metrics["client_memory_peak_mb"], 100)
+        self.assertGreater(metrics["server_frame_p95_ms"], 0)
+        self.assertGreater(metrics["client_frame_p95_ms"], 0)
+        self.assertGreater(metrics["client_render_cpu_p95_native"], 0)
+        self.assertGreater(metrics["client_render_gpu_p95_native"], 0)
+        self.assertIsNotNone(metrics["server_heartbeat_work_p95_ms"])
+
+    def test_cumulative_ping_counters_are_not_double_counted(self):
+        capture = sample_capture()
+        totals = [(10, 0), (20, 0), (30, 1), (40, 2), (50, 5)]
+        for sample, (sent, timed_out) in zip(capture["samples"], totals):
+            sample["clients"][0]["network"]["probe_sent_count"] = sent
+            for client in sample["clients"]:
+                client["network"]["probe_timeout_count"] = timed_out
+        rate = performance.session_metrics(capture)["ping_timeout_rate_percent"]
+        self.assertAlmostEqual(rate, 10.0)
+
+    def test_rejects_negative_frame_time_and_invalid_payload(self):
+        capture = sample_capture()
+        capture["samples"][0]["server"]["frame_time"]["p95_ms"] = -1
+        with self.assertRaises(performance.PerformanceError):
+            performance.validate_capture(capture)
+
+
+class EvidenceIntegrityTests(unittest.TestCase):
+    def test_capture_rejects_sample_with_a_different_run_id(self):
+        capture = sample_capture()
+        capture["samples"][0]["run_id"] = "other-run"
+        with self.assertRaisesRegex(performance.PerformanceError, "does not match run metadata"):
+            performance.validate_capture(capture)
+
+    def test_capture_requires_run_end_and_observed_client_evidence(self):
+        capture = sample_capture()
+        del capture["summary"]
+        with self.assertRaisesRegex(performance.PerformanceError, "summary is required"):
+            performance.validate_capture(capture)
+        capture = sample_capture()
+        capture["summary"]["observed_clients"] = 1
+        quality = performance.assess_quality(capture)
+        self.assertEqual(quality["status"], "incomplete")
+        self.assertTrue(any("final observed player count" in issue for issue in quality["issues"]))
+
+    def test_client_probe_sends_first_window_before_second_sample_boundary(self):
+        source = (Path(__file__).resolve().parents[1] / "examples" / "RobloxCodexPerformance.client.lua").read_text(encoding="utf-8")
+        self.assertIn("if collecting then sendSample() end", source)
+        self.assertIn("task.wait(math.max(1, config.sample_interval_seconds - 1))", source)
+        self.assertNotIn("task.wait(config.sample_interval_seconds)\n    if not collecting then break end\n    local snapshot", source)
+
+
+class ComparisonTests(unittest.TestCase):
+    def test_matched_repetitions_detect_clear_improvement(self):
+        config = performance.default_config()
+        baseline = [sample_capture(rep=i, frame_ms=30, memory_mb=500, ping_ms=80) for i in (1, 2, 3)]
+        candidate = [sample_capture(rep=i, frame_ms=22, memory_mb=440, ping_ms=55, fingerprint="candidate-build") for i in (1, 2, 3)]
+        report = performance.compare_captures(baseline, candidate, config)
+        self.assertEqual(report["status"], "improvement")
+        self.assertEqual(report["comparison"]["paired_repetitions"], [1, 2, 3])
+        self.assertEqual(report["metrics"]["client_frame_p95_ms"]["status"], "improvement")
+
+    def test_gpu_and_cpu_render_metrics_are_compared_as_paired_metrics(self):
+        config = performance.default_config()
+        baseline = [sample_capture(rep=i, frame_ms=25) for i in (1, 2, 3)]
+        candidate = [sample_capture(rep=i, frame_ms=25, fingerprint="new") for i in (1, 2, 3)]
+        for capture in candidate:
+            for sample in capture["samples"]:
+                for client in sample["clients"]:
+                    client["frame_time"]["render_gpu_p95_native"] *= 1.6
+        report = performance.compare_captures(baseline, candidate, config)
+        self.assertEqual(report["metrics"]["client_render_gpu_p95_native"]["status"], "regression")
+        self.assertIn("client_render_cpu_p95_native", report["metrics"])
+
+    def test_detects_clear_regression(self):
+        config = performance.default_config()
+        baseline = [sample_capture(rep=i, frame_ms=20) for i in (1, 2, 3)]
+        candidate = [sample_capture(rep=i, frame_ms=30, fingerprint="candidate-build") for i in (1, 2, 3)]
+        report = performance.compare_captures(baseline, candidate, config)
+        self.assertEqual(report["status"], "regression")
+
+    def test_rejects_unmatched_repetition_ids(self):
+        config = performance.default_config()
+        baseline = [sample_capture(rep=i) for i in (1, 2, 3)]
+        candidate = [sample_capture(rep=i, fingerprint="new") for i in (2, 3, 4)]
+        report = performance.compare_captures(baseline, candidate, config)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertIn("match exactly", report["issues"][0])
+
+    def test_rejects_different_device_or_network_profiles(self):
+        config = performance.default_config()
+        baseline = [sample_capture(rep=i) for i in (1, 2, 3)]
+        candidate = [sample_capture(rep=i, fingerprint="new", device_id="mobile-entry") for i in (1, 2, 3)]
+        report = performance.compare_captures(baseline, candidate, config)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertTrue(any("same scenario" in issue for issue in report["issues"]))
+
+    def test_noise_floor_prevents_small_change_from_claiming_improvement(self):
+        config = performance.default_config()
+        baseline = [sample_capture(rep=i, frame_ms=30) for i in (1, 2, 3)]
+        candidate = [sample_capture(rep=i, frame_ms=29.5, fingerprint="new") for i in (1, 2, 3)]
+        report = performance.compare_captures(baseline, candidate, config)
+        self.assertIn(report["status"], ("no_material_change", "inconclusive"))
+        self.assertEqual(report["metrics"]["client_frame_p95_ms"]["status"], "within_noise_or_threshold")
+
+    def test_compare_recomputes_evidence_instead_of_trusting_forged_quality_flag(self):
+        config = performance.default_config()
+        baseline = [sample_capture(rep=i) for i in (1, 2, 3)]
+        candidate = [sample_capture(rep=i, fingerprint="new") for i in (1, 2, 3)]
+        candidate[0]["samples"][0]["clients"][0]["fresh"] = False
+        candidate[0]["quality"] = {"status": "complete", "issues": []}
+        report = performance.compare_captures(baseline, candidate, config)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertTrue(any("stale" in issue for issue in report["issues"]))
+
+    def test_requires_three_repetitions_by_default(self):
+        config = performance.default_config()
+        report = performance.compare_captures([sample_capture(rep=1)], [sample_capture(rep=1, fingerprint="new")], config)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertTrue(any("At least 3" in issue for issue in report["issues"]))
+
+
+class CliTests(unittest.TestCase):
+    def test_init_scaffold_validate_doctor_flow(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.assertEqual(performance.main(["--project-root", str(root), "init"]), 0)
+            self.assertEqual(performance.main(["--project-root", str(root), "validate"]), 2)
+            self.assertEqual(performance.main(["--project-root", str(root), "scaffold"]), 0)
+            self.assertEqual(performance.main(["--project-root", str(root), "doctor"]), 0)
+            config_path = root / performance.CONFIG_REL
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+            config["project"].update({"revision": "abc123", "build_fingerprint": "sha256:abc123"})
+            config["benchmark"]["run_id"] = "run-001"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            self.assertEqual(performance.main(["--project-root", str(root), "validate"]), 0)
+            self.assertEqual(performance.main(["--project-root", str(root), "render-config"]), 2)
+            self.assertEqual(performance.main(["--project-root", str(root), "render-config", "--overwrite"]), 0)
+            module = root / "src/ReplicatedStorage/RobloxCodexPerformanceConfig.lua"
+            self.assertIn('run_id = "run-001"', module.read_text(encoding="utf-8"))
+
+
