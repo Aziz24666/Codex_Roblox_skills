@@ -860,4 +860,138 @@ def command_render_config(args: argparse.Namespace) -> int:
         raise PerformanceError("Run init before rendering the Studio ModuleScript.")
     target = resolve_project_path(args.project_root, f"{config['source_root'].rstrip('/')}/ReplicatedStorage/RobloxCodexPerformanceConfig.lua")
     if not target.is_file() or target.is_symlink():
-        raise PerformanceError(f"Performance ModuleScript is mi
+        raise PerformanceError(f"Performance ModuleScript is missing; run scaffold first: {target}")
+    _atomic_write(target, render_lua_config(config), overwrite=args.overwrite)
+    print(f"Updated {target} from {CONFIG_REL}.")
+    return 0
+
+
+def command_validate(args: argparse.Namespace) -> int:
+    config, path, exists = load_config(args.project_root)
+    result = {"status": "passed", "config_path": str(path), "config_found": exists, "run_ready": True, "issues": []}
+    b = config["benchmark"]
+    p = config["project"]
+    for label, value in (("run_id", b["run_id"]), ("project.revision", p["revision"]), ("project.build_fingerprint", p["build_fingerprint"])):
+        if value.lower().startswith(("replace", "set-before", "todo")) or (label == "project.revision" and value.lower() in ("working-tree", "unknown", "unspecified")):
+            result["run_ready"] = False
+            result["issues"].append(f"{label} is still a placeholder.")
+    profile = config["network_profile"]
+    constrained = any(profile.get(key, 0) > 0 for key in ("latency_ms", "jitter_ms", "packet_loss_percent"))
+    constrained = constrained or any(
+        profile.get(direction, {"latency_ms": profile["latency_ms"], "jitter_ms": profile["jitter_ms"], "packet_loss_percent": profile["packet_loss_percent"]})[key] > 0
+        for direction in ("inbound", "outbound") for key in ("latency_ms", "jitter_ms", "packet_loss_percent")
+    )
+    if constrained and not profile["simulator_applied"]:
+        result["run_ready"] = False
+        result["issues"].append("A non-zero network profile is configured but has not been attested as applied in Studio.")
+    if not exists:
+        result["status"] = "blocked"
+        result["issues"].append("Run init to create a project-local configuration.")
+    if result["issues"]:
+        result["status"] = "blocked"
+    _print_json(result)
+    return 0 if result["status"] == "passed" else 2
+
+
+def command_doctor(args: argparse.Namespace) -> int:
+    config, path, exists = load_config(args.project_root)
+    files = []
+    missing = []
+    for destination in TEMPLATES:
+        relative = destination.replace("src/", config["source_root"].rstrip("/") + "/", 1)
+        target = resolve_project_path(args.project_root, relative)
+        (files if target.is_file() and not target.is_symlink() else missing).append(relative)
+    result = {"status": "passed" if exists and not missing else "blocked", "config_path": str(path), "config_found": exists, "probe_files": files, "missing_probe_files": missing, "runtime_capture_executed": False}
+    _print_json(result)
+    return 0 if result["status"] == "passed" else 2
+
+
+def command_import(args: argparse.Namespace) -> int:
+    root = args.project_root.expanduser().resolve()
+    input_path = _project_file(root, args.input, "input")
+    output_path = _project_file(root, args.output, "output")
+    capture = import_output_file(input_path)
+    minimum = load_config(root)[0]["analysis"]["minimum_samples"] if config_path(root).is_file() else 5
+    capture["quality"] = assess_quality(capture, minimum)
+    write_json_new(output_path, capture) if not args.overwrite else _atomic_write(output_path, json.dumps(capture, indent=2, sort_keys=True) + "\n", overwrite=True)
+    _print_json({"status": capture["quality"]["status"], "output": str(output_path), "quality": capture["quality"]})
+    return 0 if capture["quality"]["status"] == "complete" else 2
+
+
+def command_analyze(args: argparse.Namespace) -> int:
+    root = args.project_root.expanduser().resolve()
+    capture = load_capture(_project_file(root, args.input, "input"))
+    config = load_config(root)[0]
+    quality = assess_quality(capture, config["analysis"]["minimum_samples"])
+    metrics = session_metrics(capture)
+    report = {"version": VERSION, "status": quality["status"], "quality": quality, "run": capture["run"], "metrics": metrics, "recommendations": optimization_recommendations(metrics)}
+    output = _project_file(root, args.output, "output") if args.output else None
+    if output:
+        data = json.dumps(report, indent=2, sort_keys=True) + "\n"
+        _atomic_write(output, data, overwrite=args.overwrite)
+    _print_json(report)
+    return 0 if quality["status"] == "complete" else 2
+
+
+def command_compare(args: argparse.Namespace) -> int:
+    root = args.project_root.expanduser().resolve()
+    config = load_config(root)[0]
+    baseline = [load_capture(_project_file(root, item, "baseline")) for item in args.baseline]
+    candidate = [load_capture(_project_file(root, item, "candidate")) for item in args.candidate]
+    report = compare_captures(baseline, candidate, config)
+    output = _project_file(root, args.output, "output")
+    _atomic_write(output, json.dumps(report, indent=2, sort_keys=True) + "\n", overwrite=args.overwrite)
+    _print_json(report)
+    return 1 if report["status"] in ("regression", "mixed") else 0 if report["status"] in ("improvement", "no_material_change") else 2
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project-root", type=Path, default=Path.cwd())
+    sub = parser.add_subparsers(dest="command", required=True)
+    init = sub.add_parser("init", help="Create a project-local performance benchmark config.")
+    init.set_defaults(func=command_init)
+    scaffold_parser = sub.add_parser("scaffold", help="Create non-overwriting Luau performance probes.")
+    scaffold_parser.add_argument("--dry-run", action="store_true")
+    scaffold_parser.set_defaults(func=command_scaffold)
+    render = sub.add_parser("render-config", help="Regenerate the Studio ModuleScript from JSON configuration.")
+    render.add_argument("--overwrite", action="store_true", help="Explicitly replace the existing generated ModuleScript.")
+    render.set_defaults(func=command_render_config)
+    validate = sub.add_parser("validate", help="Validate benchmark config and run metadata.")
+    validate.set_defaults(func=command_validate)
+    doctor = sub.add_parser("doctor", help="Check config and probe installation; does not run Roblox.")
+    doctor.set_defaults(func=command_doctor)
+    imp = sub.add_parser("import-output", help="Convert marked Studio Output lines into a structured capture.")
+    imp.add_argument("--input", required=True, help="Project-relative text file containing copied Studio Output lines.")
+    imp.add_argument("--output", required=True, help="Project-relative JSON capture destination.")
+    imp.add_argument("--overwrite", action="store_true")
+    imp.set_defaults(func=command_import)
+    analyze = sub.add_parser("analyze", help="Analyze one captured benchmark run.")
+    analyze.add_argument("--input", required=True)
+    analyze.add_argument("--output")
+    analyze.add_argument("--overwrite", action="store_true")
+    analyze.set_defaults(func=command_analyze)
+    compare = sub.add_parser("compare", help="Compare matched baseline/candidate repetitions.")
+    compare.add_argument("--baseline", action="append", required=True)
+    compare.add_argument("--candidate", action="append", required=True)
+    compare.add_argument("--output", required=True)
+    compare.add_argument("--overwrite", action="store_true")
+    compare.set_defaults(func=command_compare)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        args.project_root = args.project_root.expanduser().resolve()
+        if not args.project_root.is_dir():
+            raise PerformanceError(f"Project root is not a directory: {args.project_root}")
+        return args.func(args)
+    except (OSError, UnicodeError, PerformanceError, json.JSONDecodeError) as exc:
+        print("ERROR: " + str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
