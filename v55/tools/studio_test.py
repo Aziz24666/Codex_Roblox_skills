@@ -33,7 +33,7 @@ REQUIRED_MARKERS = {
     "ServerScriptService/RobloxCodexServerTestRunner.server.lua": (
         "TestService:RegisterSuite", "RunTestsAsync", "StudioTestService:EndTest",
         "OnServerEvent", "AddPlayers", 'action == "ready"',
-        "readyPlayers[player.UserId] = true", "waitForReadyPlayers(expectedClients",
+        "readyPlayers[player] = true", "waitForReadyPlayers(expectedClients",
         "player == leaveTargetPlayer",
     ),
     "StarterPlayer/StarterPlayerScripts/RobloxCodexClientTestRunner.client.lua": (
