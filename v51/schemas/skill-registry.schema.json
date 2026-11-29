@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/roblox-codex/v51/skill-registry.schema.json",
+  "title": "Roblox Codex V51 Skill Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "registry_version", "toolkit_root", "expected_skill_count", "skill_count", "complete", "status", "skills", "source_conflicts", "issues", "discovery_roots"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "registry_version": {"const": "51.0.0"},
+    "toolkit_root": {"type": "string"},
+    "expected_skill_count": {"type": "integer", "minimum": 1},
+    "skill_count": {"type": "integer", "minimum": 0},
+    "complete": {"type": "boolean"},
+    "status": {"enum": ["complete", "partial"]},
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "source_path", "install_path", "sha256", "source_kind", "source_version", "folder_name_alias", "alternate_sources"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"},
+          "description": {"type": "string", "minLength": 1},
+          "source_path": {"type": "string"},
+          "install_path": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "source_kind": {"enum": ["installed", "version-source", "toolkit-source"]},
+          "source_version": {"type": ["integer", "null"], "minimum": 1},
+          "folder_name_alias": {"type": "boolean"},
+          "alternate_sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source_path", "sha256"],
+              "properties": {"source_path": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+            }
+          }
+        }
+      }
+    },
+    "source_conflicts": {"type": "array", "items": {"type": "object", "required": ["name", "selected", "shadowed", "reason"], "properties": {"name": {"type": "string"}, "selected": {"type": "string"}, "shadowed": {"type": "string"}, "reason": {"type": "string"}}}},
+    "issues": {"type": "array", "items": {"type": "string"}},
+    "discovery_roots": {"type": "array", "items": {"type": "string"}}
+  }
+}

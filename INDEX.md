@@ -1,9 +1,9 @@
 # Current toolkit index
 
-The current development version is **V50.0.0 — Autonomous Game Development Orchestration** with **304 native Codex skills**. See [INDEX_V50.md](INDEX_V50.md) and [the V50 feature index](v50/INDEX_V50.md).
+The current development version is **V51.0.0 — Unified Architecture and Integration Foundation** with **304 native Codex skills**. See [INDEX_V51.md](INDEX_V51.md) and [the V51 feature index](v51/INDEX_V51.md).
 
-V50 integrates project reconnaissance, dependency-aware task decomposition, deterministic skill routing, recoverable checkpoints, evidence-driven verification, and human-reviewed release readiness. It preserves all published V1–V49 capabilities.
+V51 centralizes skill discovery, validates registry metadata and source precedence, separates the toolkit from every game project, hydrates the pinned complete baseline, safely installs toolkit-managed skills, and creates request-specific task plans. It preserves all V1–V50 capabilities and does not inflate the native skill count.
 
-The unified CLI supports doctor, analyze, plan, validate, checkpoint, and report. It coordinates work but does not autonomously edit game source, execute Luau, launch Studio, test live services, publish places, or authenticate approvals.
+Use `python v51/tools/registry.py --help` for commands. In a fresh source checkout, run `hydrate` before expecting a complete 304-skill registry. Use explicit `--toolkit-root` and `--project-root` values to work across separate directories.
 
-V49.0.0 remains the latest published release until V50 passes cross-platform and cumulative verification and is explicitly released.
+The registry, installer, and planner are local utilities. They do not execute Luau, edit game source, launch Studio, test production services, or publish Roblox experiences.
