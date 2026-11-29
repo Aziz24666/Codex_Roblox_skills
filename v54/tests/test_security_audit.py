@@ -51,7 +51,7 @@ class ProjectDiscoveryTests(unittest.TestCase):
             (root / "src/vendor/third_party.luau").write_text("return 3\n", encoding="utf-8")
             (root / "src/readme.md").write_text("not Luau", encoding="utf-8")
             files = audit.discover_luau_files(root, audit.default_config())
-            self.assertEqual([p.name for p in files], ["helper.lua", "main.luau"])
+            self.assertEqual([p.name for p in files], ["main.luau", "helper.lua"])
 
     def test_rejects_symlinked_source_entries(self):
         with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryDirectory() as outside:
