@@ -1,9 +1,9 @@
 # Roblox Codex Game Studio Kit
 
-[![V54 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v54-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v54-quality.yml)
+[![V55 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v55-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v55-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current release: V54.0.0 — Roblox Security and Trust-Boundary Audit.** The cumulative V1–V54 toolkit contains **304 native Codex skills**. V54 adds a read-only heuristic Luau security review while preserving the V52 Studio MCP and V53 engineering workflows.
+**Current release: V55.0.0 — Roblox Studio Automated Testing Framework.** The cumulative V1–V55 toolkit preserves **304 native Codex skills**. V55 adds Studio-only TestService suites, plugin-driven multiplayer coordination, UI input and evidence handling while preserving V52 MCP, V53 engineering, and V54 security review.
 
 ## What's new in V52
 
@@ -26,6 +26,24 @@ Enable **Assistant → … → Manage MCP Servers → Studio as MCP server** in 
     python v52/tools/studio_mcp.py probe
 
 Read [the complete V52 integration guide](v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
+
+## What's new in V55
+
+- **Studio-native automated tests:** separate server/client suites using Roblox TestService.
+- **Multiplayer orchestration:** plugin-driven StudioTestService runs with up to eight clients, late joins, and observed client disconnects.
+- **UI interaction:** optional client-side VirtualInput tap sequences with game-specific UI assertions.
+- **RemoteEvent testing:** client tests exercise real remotes; server tests verify server-authoritative state after client reports.
+- **Evidence collection:** bounded Studio Output capture and report validation that rejects incomplete or contradictory results.
+- **Regression scaffolding:** generate intentionally skipped test templates from failed/timeout/unknown test evidence.
+
+Quick start in a Roblox game project:
+
+    python v55/tools/studio_test.py --project-root . init
+    python v55/tools/studio_test.py --project-root . scaffold
+    python v55/tools/studio_test.py --project-root . validate
+    python v55/tools/build_plugin.py --output ./RobloxCodexStudioTestRunner-v55.rbxmx
+
+Read [the V55 Studio automated testing guide](v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md). V55 CI compiles the Luau examples and runs cross-platform/cumulative checks; actual Studio playtests still require Roblox Studio. V55 does not save or publish experiences.
 
 ## What's new in V54
 
@@ -110,10 +128,13 @@ For a separate game project:
 | V52 | 304 native Codex skills |
 | V53 | 304 native Codex skills |
 | V54 | 304 native Codex skills |
+| V55 | 304 native Codex skills |
 
-Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`; `Current release: V53.0.0`; `Current release: V54.0.0`. These are retained historical labels for cumulative audit compatibility; V54.0.0 is the current release.
+Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`; `Current release: V53.0.0`; `Current release: V54.0.0`; `Current release: V55.0.0`. These are retained historical labels for cumulative audit compatibility; V55.0.0 is the current release.
 
 ## Compatibility and limitations
+
+V55 preserves the full V1–V54 cumulative toolkit and all 304 existing native skills. The Studio test plugin uses TestService, StudioTestService, and VirtualInput only in a local Studio test session. The captured report must include a complete server result and every expected client result before V55 can accept a pass. CI does not execute Studio; runtime acceptance tests remain a Studio task.
 
 V54 preserves the full V1–V53 cumulative toolkit and all 304 existing native skills. Its heuristic scan does not certify an experience as secure and must be paired with human review and runtime testing.
 

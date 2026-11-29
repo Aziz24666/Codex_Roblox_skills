@@ -1,7 +1,7 @@
-# Current toolkit index — V54.0.0
+# Current toolkit index — V55.0.0
 
-**V54.0.0 — Roblox Security and Trust-Boundary Audit** is the current milestone. See [INDEX_V54.md](INDEX_V54.md), [the V54 feature index](v54/INDEX_V54.md), and [the security audit guide](v54/docs/ROBLOX_SECURITY_AUDIT.md).
+**V55.0.0 — Roblox Studio Automated Testing Framework** is the current development milestone. See [INDEX_V55.md](INDEX_V55.md), [the V55 feature index](v55/INDEX_V55.md), and [the automated testing guide](v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md).
 
-V54 adds read-only heuristic Luau source scanning for credential-like literals, dynamic code loading, external numeric module dependencies, server remote entry points, HTTP requests, DataStore operations, and client-local context. It preserves V1–V53 functionality and all 304 native Codex skills.
+V55 adds a Studio-only workflow built on Roblox TestService, StudioTestService, and VirtualInput: server/client suites, multiplayer simulation up to eight clients, late joins, observed client disconnects, optional UI input, Studio Output capture, report validation, and skipped regression scaffolding. It preserves V1–V54 and all 304 native Codex skills.
 
-V53.0.0 — Luau Engineering and Build Automation provides analyzer, lint, formatting, and Rojo build orchestration. V52.0.0 — Roblox Studio MCP Integration remains available for live Studio inspection, approved script editing, playtests, and Output evidence. A static audit or successful Rojo build does not replace a Studio runtime test.
+V54.0.0 — Roblox Security and Trust-Boundary Audit remains available as a read-only heuristic source review. V53.0.0 provides Luau analysis, lint, formatting, and Rojo build orchestration. V52.0.0 provides official Studio MCP inspection and controlled Studio actions. A source scan or successful Rojo build does not replace runtime testing.
