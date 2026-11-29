@@ -338,3 +338,99 @@ class CliTests(unittest.TestCase):
             self.assertIn('run_id = "run-001"', module.read_text(encoding="utf-8"))
 
 
+# Fixture builders intentionally use anonymous client slots; no account identifiers are recorded.
+def sample_capture(*, rep=1, frame_ms=30.0, memory_mb=500.0, ping_ms=80.0,
+                   fingerprint="baseline-build", device_id="desktop-reference", expected_clients=2):
+    run = {
+        "run_id": f"run-{rep}-{fingerprint}",
+        "project_name": "Fixture game",
+        "project_revision": "commit-abc",
+        "build_fingerprint": fingerprint,
+        "scenario": "spawn-loop",
+        "repetition": rep,
+        "device_profile_id": device_id,
+        "device_target": "desktop" if device_id.startswith("desktop") else "mobile",
+        "capture_mode": "desktop-reference" if device_id.startswith("desktop") else "real-hardware",
+        "network_profile_id": "wired",
+        "network_latency_ms": 0.0,
+        "network_jitter_ms": 0.0,
+        "network_packet_loss_percent": 0.0,
+        "network_inbound_latency_ms": 0.0,
+        "network_inbound_jitter_ms": 0.0,
+        "network_inbound_packet_loss_percent": 0.0,
+        "network_outbound_latency_ms": 0.0,
+        "network_outbound_jitter_ms": 0.0,
+        "network_outbound_packet_loss_percent": 0.0,
+        "network_simulator_applied": False,
+        "expected_clients": expected_clients,
+        "allow_non_studio": False,
+        "place_id": 12345,
+        "allowed_test_place_id": 0,
+        "duration_seconds": 300,
+        "sample_interval_seconds": 5,
+        "engine_version": "0.746.0",
+        "started_at": "2026-11-29T12:00:00Z",
+    }
+    samples = []
+    for sequence in range(1, 6):
+        clients = []
+        for slot in range(expected_clients):
+            clients.append({
+                "client_slot": f"client-{slot + 1}",
+                "fresh": True,
+                "memory_mb": memory_mb * 0.8,
+                "frame_time": frame_fixture(frame_ms),
+                "network": {
+                    "rtt_p50_ms": ping_ms * 0.8,
+                    "rtt_p95_ms": ping_ms,
+                    "jitter_p95_ms": 3.0,
+                    "probe_sent_count": sequence * 10,
+                    "probe_timeout_count": 0,
+                },
+                "device": {"touch_enabled": False, "keyboard_enabled": True, "gamepad_enabled": False, "viewport_x": 1920, "viewport_y": 1080},
+            })
+        samples.append({
+            "record_type": "sample",
+            "run_id": run["run_id"],
+            "sequence": sequence,
+            "elapsed_seconds": sequence * 5,
+            "server": {"memory_mb": memory_mb, "heartbeat_work_ms": 4.0, "frame_time": frame_fixture(frame_ms), "player_count": expected_clients},
+            "clients": clients,
+        })
+    return {
+        "schema_version": 1,
+        "toolkit_version": "56.0.0",
+        "run": run,
+        "summary": {"completed": True, "sample_count": 5, "duration_seconds": 300,
+                    "expected_clients": expected_clients, "observed_clients": expected_clients},
+        "samples": samples,
+        "import": {"markers_seen": 7, "malformed_markers": 0},
+    }
+
+
+def frame_fixture(value):
+    return {
+        "p50_ms": value * 0.8,
+        "p95_ms": value,
+        "render_cpu_p50_native": value * 0.2,
+        "render_cpu_p95_native": value * 0.25,
+        "render_gpu_p50_native": value * 0.1,
+        "render_gpu_p95_native": value * 0.15,
+        "p99_ms": value * 1.1,
+        "max_ms": value * 1.2,
+        "over_16_7ms_pct": 50.0,
+        "over_33_3ms_pct": 10.0,
+    }
+
+
+def output_log():
+    capture = sample_capture()
+    records = [{"record_type": "run_start", "run": capture["run"]}, *capture["samples"],
+               {"record_type": "run_end", "run_id": capture["run"]["run_id"], "completed": True,
+                "sample_count": len(capture["samples"]), "duration_seconds": 300,
+                "observed_clients": 2, "expected_clients": 2, "max_observed_clients": 2}]
+    return "\n".join("2026-11-29T12:00:00Z " + performance.MARKER + json.dumps(record) for record in records)
+
+
+if __name__ == "__main__":
+    unittest.main()
