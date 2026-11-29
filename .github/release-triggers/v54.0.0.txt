@@ -1,0 +1,2 @@
+This file records the explicit V54.0.0 release trigger after PR #49 was merged.
+The V54 quality workflow creates the cumulative ZIP, TAR.XZ, and SHA256SUMS assets before publishing the tagged GitHub release.
