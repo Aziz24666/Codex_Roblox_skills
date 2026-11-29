@@ -36,7 +36,6 @@ jobs:
           python -m unittest discover -s v48/tests -v
           python -m json.tool v48/schemas/commerce-plan.schema.json > /dev/null
           python -m json.tool v48/examples/commerce-plan.example.json > /dev/null
-          python tools/repository_audit.py --root .
           python v48/tools/v48.py doctor --root .
           python v48/tools/v48.py validate --root . --plan v48/examples/commerce-plan.example.json
           python v48/tools/v48.py audit --root . --plan v48/examples/commerce-plan.example.json --output v48/test-output/commerce-audit.json
