@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "project_id": "sample-social-world",
+  "display_name": "Sample Social World",
+  "currency": "Robux",
+  "products": [
+    {
+      "product_key": "supporter-nameplate",
+      "kind": "game_pass",
+      "marketplace_id": 123456789,
+      "display_name": "Supporter Nameplate",
+      "description": "A permanent decorative nameplate for players who want to support the experience.",
+      "benefit_category": "cosmetic",
+      "benefits": ["Unlocks one decorative nameplate"],
+      "repeatable": false,
+      "competitive_advantage": false,
+      "paid_random_reward": false,
+      "platform_parity": true,
+      "dynamic_price": true
+    },
+    {
+      "product_key": "profile-decoration",
+      "kind": "developer_product",
+      "marketplace_id": 234567891,
+      "display_name": "Profile Decoration",
+      "description": "Adds one clearly described decorative profile item to the account.",
+      "benefit_category": "cosmetic",
+      "benefits": ["Grants the named profile decoration"],
+      "repeatable": true,
+      "competitive_advantage": false,
+      "paid_random_reward": false,
+      "platform_parity": true,
+      "dynamic_price": true
+    },
+    {
+      "product_key": "community-club",
+      "kind": "subscription",
+      "subscription_id": "EXP-EXAMPLE-0001",
+      "display_name": "Community Club",
+      "description": "A monthly supporter membership with a decorative badge and club lounge access.",
+      "benefit_category": "supporter",
+      "benefits": ["Decorative supporter badge while active", "Access to the optional club lounge while active"],
+      "repeatable": true,
+      "competitive_advantage": false,
+      "paid_random_reward": false,
+      "platform_parity": true,
+      "dynamic_price": true
+    }
+  ],
+  "receipt_fulfillment": {
+    "api": "BindReceiptHandler",
+    "server_only": true,
+    "single_registration_owner": true,
+    "all_products_registered": true,
+    "idempotency_key": "PurchaseId",
+    "durable_write": "DataStoreService:UpdateAsync",
+    "grant_and_receipt_state_coupled": true,
+    "retry_on_missing_player": true,
+    "retry_on_transient_failure": true,
+    "client_authoritative_grants": false,
+    "prompt_finish_used_as_receipt": false,
+    "success_decision": "Processed"
+  },
+  "entitlements": {
+    "game_pass_ownership_server_checked": true,
+    "subscription_status_server_checked": true,
+    "subscription_status_change_handled": true,
+    "subscription_reconciled_on_join": true,
+    "subscription_expiry_revokes_only_term_benefits": true,
+    "same_benefits_across_platforms": true,
+    "uses_existing_profile_system": true
+  },
+  "shop_ux": {
+    "price_fetched_dynamically": true,
+    "shows_price_before_prompt": true,
+    "benefits_described_before_prompt": true,
+    "subscription_price_and_duration_clear": true,
+    "subscription_cancel_information_clear": true,
+    "no_fake_discount_or_urgency": true,
+    "no_restartable_countdowns": true,
+    "no_pressure_prompts": true,
+    "no_core_gameplay_paywall": true,
+    "no_paid_random_rewards": true,
+    "no_competitive_power_advantage": true
+  },
+  "analytics": {
+    "track_offer_views": true,
+    "track_purchase_prompts": true,
+    "track_server_confirmed_receipts": true,
+    "track_successful_fulfillment": true,
+    "track_subscription_status_changes": true,
+    "aggregate_reporting": true,
+    "no_personal_data": true
+  },
+  "test_plan": {
+    "new_purchase": true,
+    "duplicate_receipt": true,
+    "receipt_redelivery": true,
+    "datastore_failure": true,
+    "player_not_in_server": true,
+    "unknown_product": true,
+    "gamepass_ownership_refresh": true,
+    "subscription_join_reconcile": true,
+    "subscription_status_change": true,
+    "subscription_expiry": true,
+    "price_update": true,
+    "mobile_gamepad_desktop_shop": true,
+    "benefit_parity": true,
+    "accessibility": true,
+    "no_purchase_prompt_on_core_progress": true
+  }
+}

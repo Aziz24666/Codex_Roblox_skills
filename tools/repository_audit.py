@@ -30,6 +30,9 @@ EXPECTED_SKILLS_V42 = 272
 EXPECTED_SKILLS_V43 = 276
 EXPECTED_SKILLS_V44 = 280
 EXPECTED_SKILLS_V45 = 284
+EXPECTED_SKILLS_V46 = 288
+EXPECTED_SKILLS_V47 = 292
+EXPECTED_SKILLS_V48 = 296
 EXCLUDED_DIRS = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", ".venv", "venv"}
 SKILL_METADATA = {
     "name": re.compile(r"(?m)^name\s*:\s*['\"]?([a-z0-9][a-z0-9-]*)['\"]?\s*$"),
@@ -126,7 +129,7 @@ def audit(root: Path) -> list[str]:
                     # before the newer version directories have been installed. Defer
                     # those future-version links until the corresponding overlay lands.
                     defer_future_version = False
-                    for newer_version in range(45, 35, -1):
+                    for newer_version in range(48, 35, -1):
                         if not (root / f"v{newer_version}" / "VERSION").is_file() and (
                             target_path == f"INDEX_V{newer_version}.md"
                             or target_path.startswith(f"v{newer_version}/")
@@ -184,10 +187,19 @@ def audit(root: Path) -> list[str]:
     is_v42 = (root / "v42" / "VERSION").is_file()
     is_v43 = (root / "v43" / "VERSION").is_file()
     is_v44 = (root / "v44" / "VERSION").is_file()
+    is_v48 = (root / "v48" / "VERSION").is_file()
+    is_v47 = (root / "v47" / "VERSION").is_file()
+    is_v46 = (root / "v46" / "VERSION").is_file()
     is_v45 = (root / "v45" / "VERSION").is_file()
     is_v27 = (root / "v27" / "VERSION").is_file()
     is_v26 = (root / "v26" / "VERSION").is_file()
-    if is_v45:
+    if is_v48:
+        expected_skills = EXPECTED_SKILLS_V48
+    elif is_v47:
+        expected_skills = EXPECTED_SKILLS_V47
+    elif is_v46:
+        expected_skills = EXPECTED_SKILLS_V46
+    elif is_v45:
         expected_skills = EXPECTED_SKILLS_V45
     elif is_v44:
         expected_skills = EXPECTED_SKILLS_V44
@@ -477,6 +489,52 @@ def audit(root: Path) -> list[str]:
             ".agents/skills/roblox-branching-dialogue-and-choice-design/SKILL.md",
             ".agents/skills/roblox-quest-state-and-dialogue-integration/SKILL.md",
             ".agents/skills/roblox-narrative-content-qa-and-localization/SKILL.md",
+        )
+    if is_v46:
+        required += (
+            "INDEX_V46.md", "v46/VERSION", "v46/INDEX_V46.md", "v46/tools/v46.py",
+            "v46/tools/patch_cumulative_package.py", "v46/tools/audit_cumulative_package.py",
+            "v46/tests/test_v46.py", "v46/tests/requirements-test.txt",
+            "v46/schemas/world-generation-manifest.schema.json",
+            "v46/examples/world-generation-manifest.example.json",
+            "v46/docs/PROCEDURAL_WORLD_ARCHITECTURE.md",
+            "v46/docs/CHUNK_STREAMING_AND_LIFECYCLE.md", "v46/docs/DEVICE_WORLD_BUDGETS.md",
+            "v46/docs/REPRODUCIBLE_GENERATION_AND_QA.md", "v46/docs/V46_CLI.md",
+            ".agents/skills/roblox-deterministic-procedural-world-generation/SKILL.md",
+            ".agents/skills/roblox-chunk-streaming-and-world-lifecycle/SKILL.md",
+            ".agents/skills/roblox-device-aware-world-budgets-and-optimization/SKILL.md",
+            ".agents/skills/roblox-procedural-world-validation-and-reproducibility/SKILL.md",
+        )
+    if is_v47:
+        required += (
+            "INDEX_V47.md", "v47/VERSION", "v47/INDEX_V47.md", "v47/tools/v47.py",
+            "v47/tools/patch_cumulative_package.py", "v47/tools/audit_cumulative_package.py",
+            "v47/tests/test_v47.py", "v47/tests/requirements-test.txt",
+            "v47/schemas/onboarding-plan.schema.json",
+            "v47/examples/onboarding-plan.example.json",
+            "v47/docs/FIRST_SESSION_ARCHITECTURE.md",
+            "v47/docs/CONTEXTUAL_TUTORIALS.md", "v47/docs/ONBOARDING_FUNNEL_ANALYTICS.md",
+            "v47/docs/ACCESSIBLE_CROSS_DEVICE_UX.md", "v47/docs/V47_CLI.md",
+            ".agents/skills/roblox-first-session-onboarding-architecture/SKILL.md",
+            ".agents/skills/roblox-contextual-tutorial-and-guidance-systems/SKILL.md",
+            ".agents/skills/roblox-onboarding-funnel-analytics-and-iteration/SKILL.md",
+            ".agents/skills/roblox-accessible-cross-device-onboarding/SKILL.md",
+        )
+    if is_v48:
+        required += (
+            "INDEX_V48.md", "v48/VERSION", "v48/INDEX_V48.md", "v48/tools/v48.py",
+            "v48/tools/patch_cumulative_package.py", "v48/tools/audit_cumulative_package.py",
+            "v48/tests/test_v48.py", "v48/tests/requirements-test.txt",
+            "v48/schemas/commerce-plan.schema.json",
+            "v48/examples/commerce-plan.example.json",
+            "v48/docs/MONETIZATION_ARCHITECTURE.md",
+            "v48/docs/DEVELOPER_PRODUCT_RECEIPTS.md",
+            "v48/docs/SUBSCRIPTION_ENTITLEMENTS.md",
+            "v48/docs/TRANSPARENT_SHOP_AND_ANALYTICS.md", "v48/docs/V48_CLI.md",
+            ".agents/skills/roblox-ethical-monetization-and-product-catalog/SKILL.md",
+            ".agents/skills/roblox-developer-product-receipt-reliability/SKILL.md",
+            ".agents/skills/roblox-subscription-entitlement-lifecycle/SKILL.md",
+            ".agents/skills/roblox-transparent-shop-ux-and-commerce-analytics/SKILL.md",
         )
     for item in required:
         if not (root / item).is_file():
