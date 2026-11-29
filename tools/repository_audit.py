@@ -33,6 +33,7 @@ EXPECTED_SKILLS_V45 = 284
 EXPECTED_SKILLS_V46 = 288
 EXPECTED_SKILLS_V47 = 292
 EXPECTED_SKILLS_V48 = 296
+EXPECTED_SKILLS_V49 = 300
 EXCLUDED_DIRS = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", ".venv", "venv"}
 SKILL_METADATA = {
     "name": re.compile(r"(?m)^name\s*:\s*['\"]?([a-z0-9][a-z0-9-]*)['\"]?\s*$"),
@@ -129,7 +130,7 @@ def audit(root: Path) -> list[str]:
                     # before the newer version directories have been installed. Defer
                     # those future-version links until the corresponding overlay lands.
                     defer_future_version = False
-                    for newer_version in range(48, 35, -1):
+                    for newer_version in range(49, 35, -1):
                         if not (root / f"v{newer_version}" / "VERSION").is_file() and (
                             target_path == f"INDEX_V{newer_version}.md"
                             or target_path.startswith(f"v{newer_version}/")
@@ -187,13 +188,16 @@ def audit(root: Path) -> list[str]:
     is_v42 = (root / "v42" / "VERSION").is_file()
     is_v43 = (root / "v43" / "VERSION").is_file()
     is_v44 = (root / "v44" / "VERSION").is_file()
+    is_v49 = (root / "v49" / "VERSION").is_file()
     is_v48 = (root / "v48" / "VERSION").is_file()
     is_v47 = (root / "v47" / "VERSION").is_file()
     is_v46 = (root / "v46" / "VERSION").is_file()
     is_v45 = (root / "v45" / "VERSION").is_file()
     is_v27 = (root / "v27" / "VERSION").is_file()
     is_v26 = (root / "v26" / "VERSION").is_file()
-    if is_v48:
+    if is_v49:
+        expected_skills = EXPECTED_SKILLS_V49
+    elif is_v48:
         expected_skills = EXPECTED_SKILLS_V48
     elif is_v47:
         expected_skills = EXPECTED_SKILLS_V47
@@ -519,6 +523,22 @@ def audit(root: Path) -> list[str]:
             ".agents/skills/roblox-contextual-tutorial-and-guidance-systems/SKILL.md",
             ".agents/skills/roblox-onboarding-funnel-analytics-and-iteration/SKILL.md",
             ".agents/skills/roblox-accessible-cross-device-onboarding/SKILL.md",
+        )
+    if is_v49:
+        required += (
+            "INDEX_V49.md", "RELEASE_NOTES_V49.md", "v49/VERSION", "v49/INDEX_V49.md",
+            "v49/tools/v49.py", "v49/tools/patch_cumulative_package.py",
+            "v49/tools/audit_cumulative_package.py", "v49/tests/test_v49.py",
+            "v49/tests/requirements-test.txt", "v49/schemas/release-plan.schema.json",
+            "v49/examples/release-plan.example.json", "v49/docs/RELEASE_ORCHESTRATION_GUIDE.md",
+            ".agents/skills/roblox-multi-place-release-coordination/SKILL.md",
+            ".agents/skills/roblox-release-compatibility-and-migration-gates/SKILL.md",
+            ".agents/skills/roblox-staged-rollout-and-rollback-rehearsals/SKILL.md",
+            ".agents/skills/roblox-release-evidence-and-operational-handoff/SKILL.md",
+            "v49/skills/roblox-multi-place-release-coordination/SKILL.md",
+            "v49/skills/roblox-release-compatibility-and-migration-gates/SKILL.md",
+            "v49/skills/roblox-staged-rollout-and-rollback-rehearsals/SKILL.md",
+            "v49/skills/roblox-release-evidence-and-operational-handoff/SKILL.md",
         )
     if is_v48:
         required += (

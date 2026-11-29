@@ -1,0 +1,41 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Roblox V49 multi-place release plan",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","release","project","places","compatibility","rollout","rollback","evidence","approvals"],
+  "properties":{
+    "schema_version":{"const":1},
+    "release":{"type":"object","additionalProperties":false,"required":["previous_version","candidate_version","change_summary"],"properties":{"previous_version":{"$ref":"#/$defs/semver"},"candidate_version":{"$ref":"#/$defs/semver"},"change_summary":{"type":"string","minLength":12}}},
+    "project":{"type":"object","additionalProperties":false,"required":["universe_id","default_place_key"],"properties":{"universe_id":{"type":"integer","minimum":1},"default_place_key":{"type":"string","pattern":"^[a-z][a-z0-9_-]{1,47}$"}}},
+    "places":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["key","place_id","role","artifact_path","artifact_sha256","publish_method","previous_place_version","target_place_version","depends_on","required"],"properties":{
+      "key":{"type":"string","pattern":"^[a-z][a-z0-9_-]{1,47}$"},"place_id":{"type":"integer","minimum":1},"role":{"enum":["start","destination","hub","staging"]},
+      "artifact_path":{"$ref":"#/$defs/path"},"artifact_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"publish_method":{"enum":["assets_api","studio_manual"]},
+      "previous_place_version":{"type":"integer","minimum":1},"target_place_version":{"type":"integer","minimum":1},"depends_on":{"type":"array","uniqueItems":true,"items":{"type":"string"}},"required":{"type":"boolean"}
+    }}},
+    "compatibility":{"type":"object","additionalProperties":false,"required":["minimum_server_version","data_contracts","checks"],"properties":{
+      "minimum_server_version":{"$ref":"#/$defs/semver"},
+      "data_contracts":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","current_version","candidate_version","readable_versions","write_version","strategy","rollback_safe"],"properties":{
+        "name":{"type":"string","minLength":1},"current_version":{"type":"integer","minimum":1},"candidate_version":{"type":"integer","minimum":1},"readable_versions":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"integer","minimum":1}},
+        "write_version":{"type":"integer","minimum":1},"strategy":{"enum":["expand_contract","backward_compatible","forward_only"]},"rollback_safe":{"type":"boolean"}
+      }}},
+      "checks":{"type":"object","additionalProperties":false,"required":["old_servers_compatible","data_migration_reviewed","config_compatibility_reviewed","cross_place_contracts_reviewed"],"properties":{"old_servers_compatible":{"const":true},"data_migration_reviewed":{"const":true},"config_compatibility_reviewed":{"const":true},"cross_place_contracts_reviewed":{"const":true}}}
+    }},
+    "rollout":{"type":"object","additionalProperties":false,"required":["strategy","stages","stop_conditions"],"properties":{
+      "strategy":{"enum":["staged","all_at_once"]},"stages":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","traffic_percent","min_sessions","min_duration_minutes","max_error_rate","min_success_rate","manual_approval_required"],"properties":{
+        "name":{"type":"string","minLength":1},"traffic_percent":{"type":"number","exclusiveMinimum":0,"maximum":100},"min_sessions":{"type":"integer","minimum":1},"min_duration_minutes":{"type":"integer","minimum":1},
+        "max_error_rate":{"type":"number","exclusiveMinimum":0,"maximum":1},"min_success_rate":{"type":"number","exclusiveMinimum":0,"maximum":1},"manual_approval_required":{"const":true}
+      }}},
+      "stop_conditions":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":1}}
+    }},
+    "rollback":{"type":"object","additionalProperties":false,"required":["target_version","artifact_path","runbook","data_strategy","disable_feature_flags","restart_servers","human_approval_required","rehearsal_status"],"properties":{
+      "target_version":{"$ref":"#/$defs/semver"},"artifact_path":{"$ref":"#/$defs/path"},"runbook":{"$ref":"#/$defs/path"},"data_strategy":{"enum":["forward_fix_only","restore_snapshot","not_applicable"]},
+      "disable_feature_flags":{"type":"boolean"},"restart_servers":{"type":"boolean"},"human_approval_required":{"const":true},"rehearsal_status":{"enum":["pending","passed","failed"]}
+    }},
+    "evidence":{"type":"array","minItems":9,"items":{"type":"object","additionalProperties":false,"required":["kind","status","artifact","note"],"properties":{
+      "kind":{"enum":["build","automated_tests","studio_smoke","multiplayer","place_compatibility","data_compatibility","security_review","rollback_rehearsal","operations_handoff"]},
+      "status":{"enum":["pending","passed","failed"]},"artifact":{"type":"string"},"note":{"type":"string"}
+    }}},
+    "approvals":{"type":"object","additionalProperties":false,"required":["release_owner_approved","operations_owner_approved","approval_notes"],"properties":{"release_owner_approved":{"type":"boolean"},"operations_owner_approved":{"type":"boolean"},"approval_notes":{"type":"string"}}}
+  },
+  "$defs":{"semver":{"type":"string","pattern":"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},"path":{"type":"string","minLength":1,"pattern":"^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?![A-Za-z]:)[^\\\\\\u0000]+$"}}
+}
