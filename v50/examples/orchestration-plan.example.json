@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "tool_version": "50.0.0",
+  "created_at": "2026-11-29T00:00:00Z",
+  "project_name": "ExampleRobloxExperience",
+  "request": "Implement a server-authoritative checkpoint system with persistent player progression, tests, and a release-readiness report.",
+  "routing": {
+    "method": "deterministic-keyword-and-installed-skill-match",
+    "categories": [
+      "persistence"
+    ],
+    "suggested_skills": [
+      "roblox-profile-lifecycle-and-session-ownership",
+      "roblox-resilient-data-saving-and-recovery",
+      "roblox-safe-profile-schema-migrations",
+      "roblox-idempotent-rewards-and-receipt-processing",
+      "roblox-autonomous-project-reconnaissance-and-health",
+      "roblox-task-decomposition-and-skill-routing",
+      "roblox-recoverable-implementation-orchestration",
+      "roblox-evidence-driven-release-readiness-and-handoff"
+    ]
+  },
+  "analysis_fingerprint": null,
+  "tasks": [
+    {
+      "task_id": "reconnaissance",
+      "kind": "inspect",
+      "title": "Reconnaissance and architecture map",
+      "objective": "Inspect profile ownership, checkpoint code, remotes, and current save lifecycle before editing.",
+      "depends_on": [],
+      "suggested_skills": [
+        "roblox-autonomous-project-reconnaissance-and-health"
+      ],
+      "affected_areas": [
+        "project structure",
+        "profile service",
+        "checkpoint flow"
+      ],
+      "verification": [
+        "Map relevant files and runtime owners",
+        "Identify unknowns and cross-system dependencies"
+      ],
+      "status": "planned",
+      "requires_human_review": false
+    },
+    {
+      "task_id": "decomposition",
+      "kind": "design",
+      "title": "Decompose persistence feature",
+      "objective": "Define server authority, idempotent checkpoint grants, schema compatibility, and acceptance criteria.",
+      "depends_on": [
+        "reconnaissance"
+      ],
+      "suggested_skills": [
+        "roblox-task-decomposition-and-skill-routing",
+        "roblox-safe-profile-schema-migrations"
+      ],
+      "affected_areas": [
+        "checkpoint contract",
+        "player profile schema",
+        "remote boundaries"
+      ],
+      "verification": [
+        "Review task graph and interface contract",
+        "Confirm migration and rollback plan"
+      ],
+      "status": "planned",
+      "requires_human_review": true
+    },
+    {
+      "task_id": "implementation",
+      "kind": "implement",
+      "title": "Implement in recoverable increments",
+      "objective": "Implement the approved checkpoint changes in bounded commits with checkpoints and changed-file evidence.",
+      "depends_on": [
+        "decomposition"
+      ],
+      "suggested_skills": [
+        "roblox-recoverable-implementation-orchestration",
+        "roblox-idempotent-rewards-and-receipt-processing"
+      ],
+      "affected_areas": [
+        "server checkpoint service",
+        "profile persistence"
+      ],
+      "verification": [
+        "Record each completed change set",
+        "Preserve recoverable state and existing player data"
+      ],
+      "status": "planned",
+      "requires_human_review": true
+    },
+    {
+      "task_id": "verification",
+      "kind": "verify",
+      "title": "Verify persistence behavior",
+      "objective": "Run applicable automated and Studio tests and explicitly list unexecuted live checks.",
+      "depends_on": [
+        "implementation"
+      ],
+      "suggested_skills": [
+        "roblox-evidence-driven-release-readiness-and-handoff"
+      ],
+      "affected_areas": [
+        "automated tests",
+        "Roblox Studio",
+        "DataStore integration"
+      ],
+      "verification": [
+        "Test duplicate checkpoint requests and reconnect recovery",
+        "Attach test logs and mark unavailable Studio checks pending"
+      ],
+      "status": "planned",
+      "requires_human_review": true
+    },
+    {
+      "task_id": "handoff",
+      "kind": "handoff",
+      "title": "Readiness review and handoff",
+      "objective": "Summarize changes, evidence, risks, rollback steps, and required human approvals.",
+      "depends_on": [
+        "verification"
+      ],
+      "suggested_skills": [
+        "roblox-evidence-driven-release-readiness-and-handoff"
+      ],
+      "affected_areas": [
+        "release notes",
+        "operations handoff"
+      ],
+      "verification": [
+        "Review all pending checks and owners",
+        "Obtain human go/no-go outside the CLI"
+      ],
+      "status": "planned",
+      "requires_human_review": true
+    }
+  ],
+  "execution_policy": {
+    "automatic_code_execution": false,
+    "automatic_file_writes": false,
+    "human_review_required_for_scope_and_release": true,
+    "checkpoint_journal_required_for_recoverable_execution": true
+  }
+}
