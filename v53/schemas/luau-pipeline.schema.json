@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/roblox-codex/v53/luau-pipeline.schema.json",
+  "$id": "https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v53/schemas/luau-pipeline.schema.json",
   "title": "Roblox Codex V53 Luau pipeline configuration",
   "type": "object",
   "required": ["schema_version", "version", "source_paths", "exclude_paths", "project_file", "build_output", "tools", "timeouts"],
