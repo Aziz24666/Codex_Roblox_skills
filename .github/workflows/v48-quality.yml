@@ -8,13 +8,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: v48-quality-\${{ github.ref }}
+  group: v48-quality-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   cross-platform:
-    name: V48 tests (\${{ matrix.os }})
-    runs-on: \${{ matrix.os }}
+    name: V48 tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -137,15 +137,15 @@ jobs:
         with:
           name: roblox-codex-game-studio-kit-v48
           path: |
-            \${{ runner.temp }}/roblox-codex-game-studio-kit-v48.zip
-            \${{ runner.temp }}/roblox-codex-game-studio-kit-v48.tar.xz
-            \${{ runner.temp }}/SHA256SUMS-RELEASE.txt
+            ${{ runner.temp }}/roblox-codex-game-studio-kit-v48.zip
+            ${{ runner.temp }}/roblox-codex-game-studio-kit-v48.tar.xz
+            ${{ runner.temp }}/SHA256SUMS-RELEASE.txt
           if-no-files-found: error
           retention-days: 14
 
   publish:
     name: Publish V48 GitHub Release
-    if: \${{ github.repository == 'Aziz24666/Codex_Roblox_skills' && github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[release-v48:') || contains(github.event.head_commit.message, '[refresh-v48:')) }}
+    if: ${{ github.repository == 'Aziz24666/Codex_Roblox_skills' && github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[release-v48:') || contains(github.event.head_commit.message, '[refresh-v48:')) }}
     runs-on: ubuntu-24.04
     needs: cumulative-build
     permissions:
@@ -161,13 +161,13 @@ jobs:
           path: release-assets
       - name: Publish versioned release
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           tag="$(git log -1 --format=%B "$GITHUB_SHA" | sed -nE 's/.*\[(release-v48|refresh-v48):(v48[.][0-9]+[.][0-9]+)\].*/\2/p' | head -n1)"
           [[ "$tag" =~ ^v48[.][0-9]+[.][0-9]+$ ]]
-          test "$(tr -d '\r\n' < v48/VERSION)" = "\${tag#v}"
+          test "$(tr -d '\r\n' < v48/VERSION)" = "${tag#v}"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" release-assets/roblox-codex-game-studio-kit-v48.zip release-assets/roblox-codex-game-studio-kit-v48.tar.xz release-assets/SHA256SUMS-RELEASE.txt --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag — Roblox Codex Game Studio Kit" --notes-file RELEASE_NOTES_V48.md --latest
