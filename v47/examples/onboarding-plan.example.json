@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "project_id": "island-frontier",
+  "display_name": "Island Frontier",
+  "primary_outcome": "A new player completes one short expedition objective and understands how to start another.",
+  "target_first_session_seconds": 360,
+  "supported_inputs": ["touch", "gamepad", "keyboard_mouse"],
+  "steps": [
+    {
+      "step_id": "joined-safe-hub",
+      "sequence": 1,
+      "analytics_step": 1,
+      "title": "Welcome to the island",
+      "objective": "Find the expedition board in the safe starting area.",
+      "guide_mode": "contextual",
+      "completion_signal": "entered-expedition-hub",
+      "server_verified": true,
+      "skip_allowed": true,
+      "replay_allowed": true,
+      "estimated_seconds": 30,
+      "input_hints": {
+        "touch": "Use the on-screen movement control to explore.",
+        "gamepad": "Use the left stick to move.",
+        "keyboard_mouse": "Use WASD to move."
+      }
+    },
+    {
+      "step_id": "accept-first-expedition",
+      "sequence": 2,
+      "analytics_step": 2,
+      "title": "Choose a short expedition",
+      "objective": "Select the introductory expedition from the board.",
+      "guide_mode": "coachmark",
+      "completion_signal": "accepted-intro-expedition",
+      "server_verified": true,
+      "skip_allowed": true,
+      "replay_allowed": true,
+      "estimated_seconds": 45,
+      "input_hints": {
+        "touch": "Tap the introductory expedition card.",
+        "gamepad": "Use the focus controls, then press Confirm.",
+        "keyboard_mouse": "Select the introductory expedition card."
+      }
+    },
+    {
+      "step_id": "complete-first-objective",
+      "sequence": 3,
+      "analytics_step": 3,
+      "title": "Complete your first objective",
+      "objective": "Finish the first expedition objective and return to the board.",
+      "guide_mode": "practice",
+      "completion_signal": "intro-objective-completed",
+      "server_verified": true,
+      "skip_allowed": true,
+      "replay_allowed": true,
+      "estimated_seconds": 120,
+      "input_hints": {
+        "touch": "Follow the objective marker and use the on-screen action button.",
+        "gamepad": "Follow the objective marker and use the prompted action control.",
+        "keyboard_mouse": "Follow the objective marker and use the shown action key."
+      }
+    },
+    {
+      "step_id": "understand-repeatable-loop",
+      "sequence": 4,
+      "analytics_step": 4,
+      "title": "Plan the next expedition",
+      "objective": "Use the rewards from your first expedition to choose what to do next.",
+      "guide_mode": "freeplay",
+      "completion_signal": "opened-next-expedition-options",
+      "server_verified": true,
+      "skip_allowed": true,
+      "replay_allowed": true,
+      "estimated_seconds": 60,
+      "input_hints": {
+        "touch": "Tap the expedition board to view the next options.",
+        "gamepad": "Focus the expedition board and press Confirm.",
+        "keyboard_mouse": "Select the expedition board."
+      }
+    }
+  ],
+  "player_agency": {
+    "tutorial_skip_available": true,
+    "tutorial_replay_available": true,
+    "guidance_never_locks_core_gameplay": true
+  },
+  "accessibility": {
+    "non_color_only_signals": true,
+    "captions_for_spoken_guidance": true,
+    "reduced_motion_option": true,
+    "adjustable_text_size_option": true,
+    "hints_follow_preferred_input": true
+  },
+  "persistence": {
+    "server_authoritative": true,
+    "save_verified_milestones": true,
+    "resume_after_rejoin": true,
+    "replay_completed_guidance": true
+  },
+  "analytics": {
+    "method": "AnalyticsService:LogOnboardingFunnelStepEvent",
+    "server_only": true,
+    "published_experience_required": true,
+    "log_only_verified_milestones": true,
+    "skip_is_not_completion": true,
+    "stable_contiguous_steps": true,
+    "custom_fields_enabled": false,
+    "no_personal_data": true
+  },
+  "test_plan": {
+    "new_player_sessions": 5,
+    "touch_test": true,
+    "gamepad_test": true,
+    "keyboard_mouse_test": true,
+    "small_screen_test": true,
+    "skip_replay_test": true,
+    "rejoin_resume_test": true,
+    "reduced_motion_test": true,
+    "published_analytics_check": true
+  }
+}

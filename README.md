@@ -1,39 +1,38 @@
 # Roblox Codex Game Studio Kit
 
-[![V46 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v46-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v46-quality.yml)
+[![V47 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v47-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v47-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current release: V46.0.0 — Procedural Worlds and Streaming Architecture.** The cumulative V1–V46 toolkit contains **288 native Codex skills**. V46 is staged for cumulative verification; publication is performed by the release workflow after the verified release commit reaches `main`.
+**Current development: V47.0.0 — First-Session Experience and Onboarding.** The cumulative V1–V47 toolkit contains **292 native Codex skills**. V47 is staged for cross-platform and cumulative verification; its versioned GitHub Release is created only after the verified release commit reaches main.
 
-[Open the V46 release page](https://github.com/Aziz24666/Codex_Roblox_skills/releases/tag/v46.0.0).
+[Latest published baseline: V46.0.0](https://github.com/Aziz24666/Codex_Roblox_skills/releases/tag/v46.0.0).
 
-## What's new in V46
+## What's new in V47
 
-V46 adds four production-focused skills:
+V47 adds four production-focused skills:
 
-- **Deterministic procedural world generation:** stable seeds, chunk identity, repeatable content placement, bounded generation, and server-authoritative gameplay content.
-- **Chunk streaming and world lifecycle:** explicit chunk states, idempotent cleanup, late-arriving streamed content, and integration with Workspace instance streaming.
-- **Device-aware world budgets:** low/medium/high limits for active chunks, generated instances, and memory planning.
-- **Procedural validation and reproducibility:** golden-seed regression design, world invariants, canonical recipe fingerprints, and evidence-aware release gates.
+- **First-session onboarding architecture:** define the core player outcome, short milestones, player agency, recoverable guidance, and clean boundaries with existing quest and persistence systems.
+- **Contextual tutorials:** event-driven prompts, server-verified completion, lifecycle-safe UI, skip/replay, and device-aware controls.
+- **Onboarding funnel analytics:** stable sequential milestones using Roblox AnalyticsService, privacy-conscious instrumentation, and evidence-based iteration.
+- **Accessible cross-device onboarding:** touch, gamepad, and keyboard/mouse hints, preferred-input adaptation, readable alternatives, reduced motion, and responsive layouts.
 
 It also adds an offline CLI:
 
-```powershell
-python .\v46\tools\v46.py doctor --root C:\Path\To\YourGame
-python .\v46\tools\v46.py validate --root C:\Path\To\YourGame --manifest .codex\world\world-generation-manifest.json
-python .\v46\tools\v46.py audit --root C:\Path\To\YourGame --manifest .codex\world\world-generation-manifest.json --output .codex\reports\world-audit.json
-python .\v46\tools\v46.py compare --root C:\Path\To\YourGame --baseline .codex\world\baseline.json --candidate .codex\world\candidate.json --output .codex\reports\recipe-comparison.json
-```
+    python .\v47\tools\v47.py doctor --root C:\Path\To\YourGame
+    python .\v47\tools\v47.py validate --root C:\Path\To\YourGame --plan .codex\onboarding\onboarding-plan.json
+    python .\v47\tools\v47.py audit --root C:\Path\To\YourGame --plan .codex\onboarding\onboarding-plan.json --output .codex\reports\onboarding-audit.json
+    python .\v47\tools\v47.py compare --root C:\Path\To\YourGame --baseline .codex\onboarding\baseline.json --candidate .codex\onboarding\candidate.json --output .codex\reports\onboarding-diff.json
 
-Start with `AGENTS.md`, `INDEX_V46.md`, and the example manifest at `v46/examples/world-generation-manifest.example.json`.
+Start with AGENTS.md, INDEX_V47.md, the V47 CLI guide, and the example plan at v47/examples/onboarding-plan.example.json.
 
 ## Cumulative skill totals
 
-Historical cumulative totals retained for compatibility: V25 — 207 native Codex skills; V26 — 210 native Codex skills; V27 — 213 native Codex skills; V28 — 216 native Codex skills; V29 — 220 native Codex skills; V30 — 224 native Codex skills; V31 — 228 native Codex skills; V32 — 232 native Codex skills; V33 — 236 native Codex skills; V34 — 240 native Codex skills; V35 — 244 native Codex skills; V36 — 248 native Codex skills; V37 — 252 native Codex skills; V38 — 256 native Codex skills; V39 — 260 native Codex skills; V40 — 264 native Codex skills; V41 — 268 native Codex skills; V42 — 272 native Codex skills; V43 — 276 native Codex skills; V44 — 280 native Codex skills; V45 — 284 native Codex skills; V46 — 288 native Codex skills.
+Historical cumulative totals retained for compatibility: V25 — 207 native Codex skills; V26 — 210 native Codex skills; V27 — 213 native Codex skills; V28 — 216 native Codex skills; V29 — 220 native Codex skills; V30 — 224 native Codex skills; V31 — 228 native Codex skills; V32 — 232 native Codex skills; V33 — 236 native Codex skills; V34 — 240 native Codex skills; V35 — 244 native Codex skills; V36 — 248 native Codex skills; V37 — 252 native Codex skills; V38 — 256 native Codex skills; V39 — 260 native Codex skills; V40 — 264 native Codex skills; V41 — 268 native Codex skills; V42 — 272 native Codex skills; V43 — 276 native Codex skills; V44 — 280 native Codex skills; V45 — 284 native Codex skills; V46 — 288 native Codex skills; V47 — 292 native Codex skills.
 
 ## Earlier production systems
 
-- **V45:** quest/objective graphs, branching dialogue, quest-state integration, narrative QA, and localization readiness.
+- **V46:** deterministic procedural worlds, chunk lifecycle, device-aware budgets, and reproducible world validation.
+- **V45:** quest/objective graphs, branching dialogue, quest-state integration, and narrative QA.
 - **V44:** privacy-conscious playtest research, structured feedback coding, descriptive summaries, and human-owned feedback triage.
 - **V43:** native Roblox experiments, AnalyticsService instrumentation, experiment reviews, and Open Cloud lifecycle guidance.
 - **V42:** LiveOps event lifecycle, Experience Configs, safe feature-flag rollouts, and configuration compatibility.
@@ -43,17 +42,20 @@ Historical cumulative totals retained for compatibility: V25 — 207 native Code
 - **V38:** incident triage, privacy-safe service health, approved mitigation/recovery, and communications.
 - **V37:** project reconnaissance, feature dependency planning, scoped implementation, and evidence-based handoff.
 
-All earlier skill releases and historical regression suites remain in the cumulative archive.
+All earlier skill releases and historical regression suites remain included in the cumulative archive.
 
-## V46 validation boundaries
+## V47 validation boundaries
 
-The CLI validates declared manifests and compares canonical fingerprints of the world recipe and ordered content pools. It does not generate terrain, execute Luau, inspect Roblox assets, run Studio, prove chunk seam continuity, measure memory/FPS/network performance, or contact Roblox services. A matching fingerprint means the declarations match; it does not prove identical runtime output.
+The CLI validates declared onboarding plans only. It does not execute Luau, inspect PlayerGui or RemoteEvents, write DataStores, run Studio, send AnalyticsService events, inspect live funnel dashboards, test hardware, or prove retention. Roblox's onboarding funnel events are server-side and require a published experience; Studio cannot send those events. Step numbers should remain stable and contiguous because skipped intermediate numbers can be counted as completed. The V47 example disables custom analytics fields by default and keeps player-facing tutorials skippable and replayable.
 
-Configure `Workspace.StreamingEnabled` in Studio; it is not scriptable at runtime. Keep gameplay-critical generation and spawn placement server-authoritative. Perform Studio tests, low-end mobile profiling, multiplayer/teleport checks, and human release review before shipping.
+Run Studio and real-device playtests for UI lifecycle, focus, touch targets, input switching, reconnect, skip/replay, and accessibility settings. Verify actual analytics in a published test experience. Use funnel data as diagnostic evidence alongside observed playtests, not as proof of why players leave.
 
 ## Official references
 
+- [Roblox onboarding design](https://create.roblox.com/docs/production/game-design/onboarding)
+- [Roblox funnel events](https://create.roblox.com/docs/production/analytics/funnel-events)
+- [Roblox AnalyticsService reference](https://create.roblox.com/docs/reference/engine/classes/AnalyticsService)
+- [Roblox input](https://create.roblox.com/docs/input)
+- [Roblox gamepad input](https://create.roblox.com/docs/input/gamepad)
+- [Roblox cross-platform development](https://create.roblox.com/docs/projects/cross-platform)
 - [Roblox instance streaming](https://create.roblox.com/docs/workspace/streaming)
-- [Roblox streaming techniques](https://create.roblox.com/docs/workspace/streaming/techniques)
-- [Roblox Workspace reference](https://create.roblox.com/docs/reference/engine/classes/Workspace)
-- [Roblox performance optimization](https://create.roblox.com/docs/performance-optimization)
