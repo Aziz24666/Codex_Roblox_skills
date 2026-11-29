@@ -85,6 +85,24 @@ class DiscoveryTests(RegistryFixture):
         self.assertEqual(result["skill_count"], 0)
         self.assertTrue(result["issues"])
 
+    def test_accepts_matching_release_version_suffix_as_folder_alias(self):
+        path = self.root / ".agents/skills/roblox-accessibility-workflow-v36/SKILL.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(skill("roblox-accessibility-workflow"), encoding="utf-8")
+        result = registry.build_registry(self.root, expected_count=1)
+        self.assertTrue(result["complete"])
+        self.assertEqual(result["skills"][0]["name"], "roblox-accessibility-workflow")
+        self.assertEqual(result["skills"][0]["source_version"], 36)
+        self.assertTrue(result["skills"][0]["folder_name_alias"])
+
+    def test_rejects_version_suffix_that_conflicts_with_source_directory(self):
+        path = self.root / "v37/skills/roblox-versioned-workflow-v36/SKILL.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(skill("roblox-versioned-workflow"), encoding="utf-8")
+        result = registry.build_registry(self.root, expected_count=1)
+        self.assertEqual(result["skill_count"], 0)
+        self.assertTrue(any("conflicts" in issue for issue in result["issues"]))
+
     def test_symlinked_skill_parent_directories_are_not_followed(self):
         source = self.root / "outside" / "roblox-outside-skill" / "SKILL.md"
         source.parent.mkdir(parents=True)

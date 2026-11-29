@@ -111,14 +111,22 @@ def parse_skill(path: Path, toolkit_root: Path) -> dict[str, Any]:
     if not description:
         raise ValueError(f"Missing skill description metadata: {path}")
     relative = path.resolve().relative_to(toolkit_root.resolve()).as_posix()
-    if path.parent.name != name:
-        raise ValueError(f"Skill folder {path.parent.name!r} does not match metadata name {name!r}.")
     version = None
     for parent in path.parents:
         match = VERSION_DIR.match(parent.name)
         if match:
             version = int(match.group(1))
             break
+    folder_alias_match = re.fullmatch(re.escape(name) + r"-v(\d+)", path.parent.name)
+    folder_name_alias = path.parent.name != name
+    if folder_name_alias:
+        if folder_alias_match is None:
+            raise ValueError(f"Skill folder {path.parent.name!r} does not match metadata name {name!r} or a recognized version-suffixed alias.")
+        alias_version = int(folder_alias_match.group(1))
+        if version is not None and version != alias_version:
+            raise ValueError(f"Skill folder version suffix v{alias_version} conflicts with source directory version v{version}: {path}")
+        if version is None:
+            version = alias_version
     if relative.startswith(".agents/skills/"):
         source_kind = "installed"
         priority = 100_000
@@ -139,6 +147,7 @@ def parse_skill(path: Path, toolkit_root: Path) -> dict[str, Any]:
         "sha256": sha256_bytes(raw),
         "source_kind": source_kind,
         "source_version": version,
+        "folder_name_alias": folder_name_alias,
         "_priority": priority,
     }
 

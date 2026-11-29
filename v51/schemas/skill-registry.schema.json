@@ -18,7 +18,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "description", "source_path", "install_path", "sha256", "source_kind", "source_version", "alternate_sources"],
+        "required": ["name", "description", "source_path", "install_path", "sha256", "source_kind", "source_version", "folder_name_alias", "alternate_sources"],
         "properties": {
           "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"},
           "description": {"type": "string", "minLength": 1},
@@ -27,6 +27,7 @@
           "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
           "source_kind": {"enum": ["installed", "version-source", "toolkit-source"]},
           "source_version": {"type": ["integer", "null"], "minimum": 1},
+          "folder_name_alias": {"type": "boolean"},
           "alternate_sources": {
             "type": "array",
             "items": {
