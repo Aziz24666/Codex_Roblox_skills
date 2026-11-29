@@ -4,4 +4,4 @@
 
 V53 adds project-aware Luau analysis, Selene lint, StyLua formatting checks, and Rojo build automation. It preserves V1–V52 functionality and all 304 native Codex skills.
 
-The V52 official Roblox Studio MCP integration remains available for live Studio inspection, approved script editing, playtests, and Output evidence. A successful static check or Rojo build does not replace a Studio runtime test.
+V52.0.0 — Roblox Studio MCP Integration remains available for live Studio inspection, approved script editing, playtests, and Output evidence. A successful static check or Rojo build does not replace a Studio runtime test.
