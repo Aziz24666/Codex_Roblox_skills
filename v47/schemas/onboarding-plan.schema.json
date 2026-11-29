@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/roblox-codex/v47/onboarding-plan.schema.json",
+  "title": "Roblox V47 First-Session Onboarding Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "display_name", "primary_outcome", "target_first_session_seconds", "supported_inputs", "steps", "player_agency", "accessibility", "persistence", "analytics", "test_plan"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project_id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 64},
+    "display_name": {"type": "string", "minLength": 1, "maxLength": 80},
+    "primary_outcome": {"type": "string", "minLength": 5, "maxLength": 180},
+    "target_first_session_seconds": {"type": "integer", "minimum": 60, "maximum": 900},
+    "supported_inputs": {"type": "array", "minItems": 2, "maxItems": 3, "uniqueItems": true, "items": {"enum": ["touch", "gamepad", "keyboard_mouse"]}},
+    "steps": {
+      "type": "array", "minItems": 3, "maxItems": 12,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["step_id", "sequence", "analytics_step", "title", "objective", "guide_mode", "completion_signal", "server_verified", "skip_allowed", "replay_allowed", "estimated_seconds", "input_hints"],
+        "properties": {
+          "step_id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 64},
+          "sequence": {"type": "integer", "minimum": 1, "maximum": 12},
+          "analytics_step": {"type": "integer", "minimum": 1, "maximum": 100},
+          "title": {"type": "string", "minLength": 1, "maxLength": 80},
+          "objective": {"type": "string", "minLength": 5, "maxLength": 180},
+          "guide_mode": {"enum": ["contextual", "coachmark", "practice", "freeplay"]},
+          "completion_signal": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 64},
+          "server_verified": {"const": true},
+          "skip_allowed": {"const": true},
+          "replay_allowed": {"const": true},
+          "estimated_seconds": {"type": "integer", "minimum": 5, "maximum": 180},
+          "input_hints": {
+            "type": "object", "minProperties": 2, "maxProperties": 3,
+            "additionalProperties": false,
+            "properties": {
+              "touch": {"type": "string", "minLength": 1, "maxLength": 100},
+              "gamepad": {"type": "string", "minLength": 1, "maxLength": 100},
+              "keyboard_mouse": {"type": "string", "minLength": 1, "maxLength": 100}
+            }
+          }
+        }
+      }
+    },
+    "player_agency": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tutorial_skip_available", "tutorial_replay_available", "guidance_never_locks_core_gameplay"],
+      "properties": {
+        "tutorial_skip_available": {"const": true},
+        "tutorial_replay_available": {"const": true},
+        "guidance_never_locks_core_gameplay": {"const": true}
+      }
+    },
+    "accessibility": {
+      "type": "object", "additionalProperties": false,
+      "required": ["non_color_only_signals", "captions_for_spoken_guidance", "reduced_motion_option", "adjustable_text_size_option", "hints_follow_preferred_input"],
+      "properties": {
+        "non_color_only_signals": {"const": true},
+        "captions_for_spoken_guidance": {"const": true},
+        "reduced_motion_option": {"const": true},
+        "adjustable_text_size_option": {"const": true},
+        "hints_follow_preferred_input": {"const": true}
+      }
+    },
+    "persistence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["server_authoritative", "save_verified_milestones", "resume_after_rejoin", "replay_completed_guidance"],
+      "properties": {
+        "server_authoritative": {"const": true},
+        "save_verified_milestones": {"const": true},
+        "resume_after_rejoin": {"const": true},
+        "replay_completed_guidance": {"const": true}
+      }
+    },
+    "analytics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["method", "server_only", "published_experience_required", "log_only_verified_milestones", "skip_is_not_completion", "stable_contiguous_steps", "custom_fields_enabled", "no_personal_data"],
+      "properties": {
+        "method": {"const": "AnalyticsService:LogOnboardingFunnelStepEvent"},
+        "server_only": {"const": true},
+        "published_experience_required": {"const": true},
+        "log_only_verified_milestones": {"const": true},
+        "skip_is_not_completion": {"const": true},
+        "stable_contiguous_steps": {"const": true},
+        "custom_fields_enabled": {"const": false},
+        "no_personal_data": {"const": true}
+      }
+    },
+    "test_plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["new_player_sessions", "touch_test", "gamepad_test", "keyboard_mouse_test", "small_screen_test", "skip_replay_test", "rejoin_resume_test", "reduced_motion_test", "published_analytics_check"],
+      "properties": {
+        "new_player_sessions": {"type": "integer", "minimum": 3, "maximum": 50},
+        "touch_test": {"type": "boolean"},
+        "gamepad_test": {"type": "boolean"},
+        "keyboard_mouse_test": {"type": "boolean"},
+        "small_screen_test": {"const": true},
+        "skip_replay_test": {"const": true},
+        "rejoin_resume_test": {"const": true},
+        "reduced_motion_test": {"const": true},
+        "published_analytics_check": {"const": true}
+      }
+    }
+  }
+}
