@@ -154,6 +154,14 @@ class ReportTests(unittest.TestCase):
         with self.assertRaisesRegex(studio_test.StudioTestError, "leave was not observed"):
             studio_test.validate_report(value)
 
+    def test_rejects_leave_without_matching_target_player_evidence(self):
+        value = self.report()
+        value["leave_requested"] = True
+        value["leave_observed"] = True
+        value["leave_target_observed"] = False
+        with self.assertRaisesRegex(studio_test.StudioTestError, "matching target-player"):
+            studio_test.validate_report(value)
+
     def test_rejects_no_test_pass(self):
         value = self.report()
         value["server"]["total"] = 0
@@ -263,8 +271,8 @@ class StudioSourceRegressionTests(unittest.TestCase):
             "project/src/ServerScriptService/RobloxCodexServerTestRunner.server.lua"
         )
         self.assertIn("Players.PlayerRemoving:Connect(function(player)", source)
-        self.assertIn("leaveTargetUserId = player.UserId", source)
-        self.assertIn("player.UserId == leaveTargetUserId", source)
+        self.assertIn("leaveTargetPlayer = player", source)
+        self.assertIn("player == leaveTargetPlayer", source)
 
     def test_client_checks_can_leave_test_before_calling_leave_test(self):
         source = self.source(
