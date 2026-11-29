@@ -177,6 +177,7 @@ def invoke(config, name, args, root, timeout):
                 "command": cmd, "stdout": "", "stderr": str(exc)}
 
 def quality(root, config, stages=None, apply=False):
+    root = root.expanduser().resolve()
     files = discover(root, config)
     stages = stages or set(("luau_analyze", "selene", "stylua"))
     report = {"version": VERSION, "project_root": str(root), "source_file_count": len(files),
@@ -205,6 +206,7 @@ def quality(root, config, stages=None, apply=False):
     return report
 
 def build(root, config, overwrite=False):
+    root = root.expanduser().resolve()
     manifest = project_path(root, config["project_file"])
     output = project_path(root, config["build_output"])
     if not manifest.is_file():
