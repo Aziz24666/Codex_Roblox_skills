@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "version": "56.0.0",
+  "source_root": "src",
+  "project": {
+    "name": "My Roblox Game",
+    "revision": "replace-with-git-commit-or-release",
+    "build_fingerprint": "replace-with-source-and-build-fingerprint"
+  },
+  "benchmark": {
+    "run_id": "replace-with-a-unique-run-id",
+    "scenario": "representative-gameplay",
+    "repetition": 1,
+    "duration_seconds": 300,
+    "sample_interval_seconds": 5,
+    "warmup_seconds": 15,
+    "expected_clients": 2,
+    "allow_non_studio": false,
+    "allowed_test_place_id": 0
+  },
+  "device_profile": {
+    "id": "desktop-reference",
+    "target": "desktop",
+    "capture_mode": "desktop-reference"
+  },
+  "network_profile": {
+    "id": "baseline",
+    "latency_ms": 0,
+    "jitter_ms": 0,
+    "packet_loss_percent": 0,
+    "inbound": {"latency_ms": 0, "jitter_ms": 0, "packet_loss_percent": 0},
+    "outbound": {"latency_ms": 0, "jitter_ms": 0, "packet_loss_percent": 0},
+    "simulator_applied": false
+  },
+  "analysis": {
+    "minimum_samples": 5,
+    "minimum_repetitions": 3,
+    "noise_floor_percent": 3.0,
+    "frame_time_regression_percent": 5.0,
+    "memory_regression_percent": 5.0,
+    "network_regression_percent": 10.0
+  }
+}
