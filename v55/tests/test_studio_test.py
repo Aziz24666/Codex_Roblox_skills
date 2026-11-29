@@ -242,5 +242,51 @@ class ConfigFileTests(unittest.TestCase):
                 studio_test.write_json_new(path, studio_test.default_config())
 
 
+class StudioSourceRegressionTests(unittest.TestCase):
+    @staticmethod
+    def source(relative: str) -> str:
+        path = Path(__file__).resolve().parents[1] / "examples" / relative
+        return path.read_text(encoding="utf-8")
+
+    def test_server_waits_for_initial_and_late_joiner_readiness(self):
+        source = self.source(
+            "project/src/ServerScriptService/RobloxCodexServerTestRunner.server.lua"
+        )
+        self.assertIn('if action == "ready" then', source)
+        self.assertIn("readyPlayers[player.UserId] = true", source)
+        self.assertIn("waitForReadyPlayers(initialClients", source)
+        self.assertIn("waitForReadyPlayers(expectedClients", source)
+        self.assertIn('bridge:FireAllClients("run", runId', source)
+
+    def test_server_only_counts_the_requested_players_departure(self):
+        source = self.source(
+            "project/src/ServerScriptService/RobloxCodexServerTestRunner.server.lua"
+        )
+        self.assertIn("Players.PlayerRemoving:Connect(function(player)", source)
+        self.assertIn("leaveTargetUserId = player.UserId", source)
+        self.assertIn("player.UserId == leaveTargetUserId", source)
+
+    def test_client_checks_can_leave_test_before_calling_leave_test(self):
+        source = self.source(
+            "project/src/StarterPlayer/StarterPlayerScripts/RobloxCodexClientTestRunner.client.lua"
+        )
+        check = source.index("StudioTestService:CanLeaveTest()")
+        leave = source.index("StudioTestService:LeaveTest()")
+        self.assertLess(check, leave)
+        self.assertIn("CanLeaveTest did not permit departure", source)
+
+    def test_server_and_client_do_not_pass_skipped_only_suites(self):
+        server = self.source(
+            "project/src/ServerScriptService/RobloxCodexServerTestRunner.server.lua"
+        )
+        client = self.source(
+            "project/src/StarterPlayer/StarterPlayerScripts/RobloxCodexClientTestRunner.client.lua"
+        )
+        for source in (server, client):
+            self.assertIn("result.Passed > 0", source)
+            self.assertIn("result.Failed == 0", source)
+
+
+
 if __name__ == "__main__":
     unittest.main()
