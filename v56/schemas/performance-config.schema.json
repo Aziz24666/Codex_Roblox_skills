@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v56/schemas/performance-config.schema.json",
+  "title": "Roblox Codex V56 Performance Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "version", "source_root", "scenario_id", "build_id", "device_class", "device_label", "os", "network_profile", "player_count", "duration_seconds", "warmup_seconds", "sample_interval_seconds"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "version": {"const": "56.0.0"},
+    "source_root": {"type": "string", "minLength": 1},
+    "scenario_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "build_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "device_class": {"type": "string", "minLength": 1, "maxLength": 160},
+    "device_label": {"type": "string", "minLength": 1, "maxLength": 160},
+    "os": {"type": "string", "minLength": 1, "maxLength": 160},
+    "network_profile": {
+      "type": "object", "additionalProperties": false, "required": ["label"],
+      "properties": {
+        "label": {"type": "string", "minLength": 1},
+        "latency_ms": {"type": ["number", "null"], "minimum": 0, "maximum": 60000},
+        "jitter_ms": {"type": ["number", "null"], "minimum": 0, "maximum": 60000},
+        "packet_loss_pct": {"type": ["number", "null"], "minimum": 0, "maximum": 100}
+      }
+    },
+    "player_count": {"type": "integer", "minimum": 1, "maximum": 100},
+    "duration_seconds": {"type": "integer", "minimum": 30, "maximum": 7200},
+    "warmup_seconds": {"type": "integer", "minimum": 0, "maximum": 600},
+    "sample_interval_seconds": {"type": "number", "minimum": 0.05, "maximum": 5}
+  }
+}

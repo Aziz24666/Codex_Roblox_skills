@@ -1,9 +1,9 @@
 # Roblox Codex Game Studio Kit
 
-[![V55 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v55-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v55-quality.yml)
+[![V56 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v56-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v56-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current release: V55.0.0 — Roblox Studio Automated Testing Framework.** The cumulative V1–V55 toolkit preserves **304 native Codex skills**. V55 adds Studio-only TestService suites, plugin-driven multiplayer coordination, UI input and evidence handling while preserving V52 MCP, V53 engineering, and V54 security review.
+**Current release: V56.0.0 — Advanced Performance and Device Engineering.** The cumulative V1–V56 toolkit preserves **304 native Codex skills**. V56 adds read-only client/server performance capture, device and network-profile metadata, matched repeated-run comparisons, and noise-aware regression screening. It preserves V55.0.0 — Roblox Studio Automated Testing Framework, V54 security review, V53 engineering, and V52 Studio MCP.
 
 ## What's new in V52
 
@@ -26,6 +26,22 @@ Enable **Assistant → … → Manage MCP Servers → Studio as MCP server** in 
     python v52/tools/studio_mcp.py probe
 
 Read [the complete V52 integration guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
+
+
+## What's new in V56
+
+- **Client and server performance capture:** collect frame/render time, server heartbeat/physics time, memory when enabled, ping, instance count, draw calls/triangles, and data throughput from documented Roblox Stats APIs.
+- **Device-aware benchmarking:** record device class/model, OS, input capabilities, scenario, build, player load, duration, warmup, and network profile.
+- **Noise-aware comparison:** require at least three repeated runs per build, matched conditions, consistent metric coverage, median/MAD noise estimates, and explicit incomplete outcomes.
+- **Safe read-only collectors:** disabled by default and opt-in for an intentional capture; no game-state mutation, network impairment, DataStore access, saving, or publishing.
+
+Quick start in a Roblox game project:
+
+    python v56/tools/performance.py --project-root . init
+    python v56/tools/performance.py --project-root . scaffold
+    python v56/tools/performance.py --project-root . validate
+
+Read [the V56 performance engineering guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v56/docs/ADVANCED_PERFORMANCE_DEVICE_ENGINEERING.md). CI validates tooling and Luau syntax; it does not replace physical-device, large-server, network-profile, or long-session testing.
 
 ## What's new in V55
 
@@ -129,10 +145,13 @@ For a separate game project:
 | V53 | 304 native Codex skills |
 | V54 | 304 native Codex skills |
 | V55 | 304 native Codex skills |
+| V56 | 304 native Codex skills |
 
-Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`; `Current release: V53.0.0`; `Current release: V54.0.0`; `Current release: V55.0.0`. These are retained historical labels for cumulative audit compatibility; V55.0.0 is the current release.
+Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`; `Current release: V53.0.0`; `Current release: V54.0.0`; `Current release: V55.0.0`; `Current release: V56.0.0`. These are retained historical labels for cumulative audit compatibility; V56.0.0 is the current release.
 
 ## Compatibility and limitations
+
+V56 preserves the full V1–V55 cumulative toolkit and all 304 existing native skills. It adds no duplicate skills. Its comparison is a screening heuristic and requires matched device/load conditions; it does not prove causal improvement. Network jitter and packet-loss values are metadata unless independently measured.
 
 V55 preserves the full V1–V54 cumulative toolkit and all 304 existing native skills. The Studio test plugin uses TestService, StudioTestService, and VirtualInput only in a local Studio test session. The captured report must include a complete server result and every expected client result before V55 can accept a pass. CI does not execute Studio; runtime acceptance tests remain a Studio task.
 

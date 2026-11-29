@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "version": "56.0.0",
+  "source_root": "src",
+  "scenario_id": "main-gameplay-loop",
+  "build_id": "replace-with-git-commit-or-build-id",
+  "device_class": "mobile-low-end",
+  "device_label": "replace-with-device-model",
+  "os": "replace-with-os-and-version",
+  "network_profile": {
+    "label": "uncontrolled",
+    "latency_ms": null,
+    "jitter_ms": null,
+    "packet_loss_pct": null
+  },
+  "player_count": 1,
+  "duration_seconds": 180,
+  "warmup_seconds": 30,
+  "sample_interval_seconds": 0.25
+}

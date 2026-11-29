@@ -110,3 +110,16 @@ Use V54 as a read-only heuristic review, not as a security certification. Treat 
 - Regression scaffolds generated from failures must remain skipped until a developer implements a deterministic reproduction and assertions. Never label a TODO scaffold as a passing regression test.
 - Test fixtures must not mutate production DataStores, publish places, or perform irreversible production actions. V55 does not save places or publish experiences.
 - CI may compile Luau and test the Python/evidence pipeline, but it cannot claim a Studio runtime test passed unless the corresponding Studio session actually ran and returned complete evidence.
+
+
+<!-- V56_ADVANCED_PERFORMANCE_DEVICE_ENGINEERING -->
+## V56 advanced performance and device engineering guardrails
+
+- Keep client and server captures separate; use only documented Stats properties and methods in their supported execution contexts.
+- Record scenario, build, device model/class, OS, input capability, network profile, player count, duration, and warmup. Compare only matched sessions with stable player load.
+- Require at least three repeated runs per build and identical metric coverage. Missing, mismatched, or unstable evidence is incomplete, never a pass.
+- Use median/MAD as a noise-screening heuristic, not a statistical significance claim or causal proof. Investigate with MicroProfiler and target devices.
+- Check Stats.MemoryTrackingEnabled before calling memory APIs. Omit unavailable memory measurements rather than fabricating zero values.
+- Network jitter and packet-loss fields are externally supplied metadata; never claim the collector measured or applied them.
+- Collectors are read-only. Do not change game state, invoke remotes, access DataStores, save places, or publish experiences as part of benchmarking.
+- CI validates code and evidence tooling only. Do not claim physical-device, large-server, network-impairment, thermal, or long-session verification without corresponding runtime evidence.

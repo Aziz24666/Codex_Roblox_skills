@@ -1,7 +1,17 @@
-# Current toolkit index — V55.0.0
+# Roblox Codex Game Studio Kit — V56.0.0
 
-**V55.0.0 — Roblox Studio Automated Testing Framework** is the current development milestone. See [INDEX_V55.md](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/INDEX_V55.md), [the V55 feature index](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v55/INDEX_V55.md), and [the automated testing guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md).
+**V56 — Advanced Performance and Device Engineering.** Adds read-only Roblox client/server performance collectors, explicit device and network-profile metadata, capture validation, matched repeated-run comparisons, and noise-aware regression screening.
 
-V55 adds a Studio-only workflow built on Roblox TestService, StudioTestService, and VirtualInput: server/client suites, multiplayer simulation up to eight clients, late joins, observed client disconnects, optional UI input, Studio Output capture, report validation, and skipped regression scaffolding. It preserves V1–V54 and all 304 native Codex skills.
+See [the V56 feature index](v56/INDEX_V56.md), [the performance engineering guide](v56/docs/ADVANCED_PERFORMANCE_DEVICE_ENGINEERING.md), [release notes](RELEASE_NOTES_V56.md), and the [roadmap milestone completion ledger](ROADMAP_MILESTONE_STATUS.md).
 
-V54.0.0 — Roblox Security and Trust-Boundary Audit remains available as a read-only heuristic source review. V53.0.0 provides Luau analysis, lint, formatting, and Rojo build orchestration. V52.0.0 provides official Studio MCP inspection and controlled Studio actions. A source scan or successful Rojo build does not replace runtime testing.
+V56 preserves V1–V55 functionality and all 304 native Codex skills. It adds no duplicate skill folders and does not change the inherited V51 canonical registry. CI does not run Roblox Studio or physical devices.
+
+## Historical milestone compatibility
+
+- V55.0.0 — Roblox Studio automated testing framework (historically published as V55).
+- V54.0.0 — security and trust-boundary audit.
+- V53.0.0 — Luau engineering and build automation.
+- V52.0.0 — Roblox Studio MCP integration.
+- V51.0.0 — unified architecture and integration foundation.
+
+The roadmap's V55 Verification Intelligence and Evidence Engine milestone remains explicitly outstanding; see the ledger for the historical release-number mapping. Historical release labels are preserved and are not silently renumbered.

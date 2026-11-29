@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v56/schemas/performance-capture.schema.json",
+  "title": "Roblox Codex V56 Performance Capture",
+  "type": "object",
+  "required": ["schema_version", "version", "run_id", "build_id", "scenario_id", "role", "started_at_utc", "duration_seconds", "warmup_seconds", "environment", "metrics"],
+  "properties": {
+    "schema_version": {"const": 1}, "version": {"const": "56.0.0"},
+    "run_id": {"type": "string", "minLength": 1}, "build_id": {"type": "string", "minLength": 1},
+    "scenario_id": {"type": "string", "minLength": 1}, "role": {"enum": ["client", "server"]},
+    "started_at_utc": {"type": "string", "format": "date-time"},
+    "duration_seconds": {"type": "number", "minimum": 30, "maximum": 7200},
+    "warmup_seconds": {"type": "number", "minimum": 0, "maximum": 600},
+    "environment": {
+      "type": "object", "required": ["device_class", "device_label", "os", "input_capabilities", "network_profile", "player_count", "session_stable"],
+      "properties": {
+        "device_class": {"type": "string", "minLength": 1}, "device_label": {"type": "string", "minLength": 1},
+        "os": {"type": "string", "minLength": 1}, "input_capabilities": {"type": "array", "items": {"type": "string"}},
+        "network_profile": {"type": "object", "required": ["label"], "properties": {
+          "label": {"type": "string", "minLength": 1}, "latency_ms": {"type": ["number", "null"], "minimum": 0},
+          "jitter_ms": {"type": ["number", "null"], "minimum": 0}, "packet_loss_pct": {"type": ["number", "null"], "minimum": 0, "maximum": 100}
+        }},
+        "player_count": {"type": "integer", "minimum": 1, "maximum": 100}, "session_stable": {"type": "boolean"}
+      }
+    },
+    "metrics": {"type": "object", "minProperties": 1, "additionalProperties": {
+      "type": "object", "required": ["unit", "samples"], "properties": {
+        "unit": {"type": "string"}, "samples": {"type": "array", "minItems": 10, "items": {"type": "number", "minimum": 0}}
+      }
+    }}
+  }
+}
