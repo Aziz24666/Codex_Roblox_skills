@@ -79,7 +79,7 @@ class ReleasePlanTests(unittest.TestCase):
         self.assertTrue(any("manual_approval_required must be true" in x for x in v49.validate_plan(self.plan)))
     def test_contradictory_rollout_thresholds(self):
         stage=self.plan["rollout"]["stages"][0]
-        stage["max_error_rate"]=0.7; stage["min_success_rate"]=0.8
+        stage["max_error_rate"]=0.1; stage["min_success_rate"]=0.8
         self.assertTrue(any("contradictory thresholds" in x for x in v49.validate_plan(self.plan)))
     def test_rollback_matches_previous_version(self):
         self.plan["rollback"]["target_version"]="1.1.0"
