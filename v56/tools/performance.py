@@ -155,4 +155,238 @@ def validate_config(value: object) -> dict[str, Any]:
         raise PerformanceError("Studio benchmarks support at most eight expected clients; larger cohorts require an explicitly isolated test place.")
     if allow_non_studio and place_id <= 0:
         raise PerformanceError("Non-Studio capture requires a non-zero allowed_test_place_id.")
-    for obj, keys, 
+    for obj, keys, label in (
+        (device, ("id", "target", "capture_mode"), "device_profile"),
+        (network, ("id",), "network_profile"),
+    ):
+        for key in keys:
+            if not isinstance(obj.get(key), str) or not obj[key].strip():
+                raise PerformanceError(f"{label}.{key} must be a non-empty string.")
+    if device.get("target") not in ("desktop", "mobile", "tablet", "console", "unknown"):
+        raise PerformanceError("device_profile.target must be desktop, mobile, tablet, console, or unknown.")
+    if device.get("capture_mode") not in ("real-hardware", "studio-device-emulator", "desktop-reference"):
+        raise PerformanceError("device_profile.capture_mode is unsupported.")
+    _number(network.get("latency_ms"), "network_profile.latency_ms", 0, 5000)
+    _number(network.get("jitter_ms"), "network_profile.jitter_ms", 0, 5000)
+    _number(network.get("packet_loss_percent"), "network_profile.packet_loss_percent", 0, 100)
+    for direction in ("inbound", "outbound"):
+        values = network.get(direction, {"latency_ms": network["latency_ms"], "jitter_ms": network["jitter_ms"], "packet_loss_percent": network["packet_loss_percent"]})
+        if not isinstance(values, dict):
+            raise PerformanceError(f"network_profile.{direction} must be an object.")
+        for metric, maximum in (("latency_ms", 5000), ("jitter_ms", 5000), ("packet_loss_percent", 100)):
+            _number(values.get(metric), f"network_profile.{direction}.{metric}", 0, maximum)
+    if not isinstance(network.get("simulator_applied"), bool):
+        raise PerformanceError("network_profile.simulator_applied must be a boolean.")
+    directional_values = [network.get(direction, {}) for direction in ("inbound", "outbound")]
+    if (any(network[key] > 0 for key in ("latency_ms", "jitter_ms", "packet_loss_percent"))
+            or any(item.get(metric, 0) > 0 for item in directional_values for metric in ("latency_ms", "jitter_ms", "packet_loss_percent"))) and not network["simulator_applied"]:
+        # A profile may be prepared before a Studio operator applies it. This is a valid config,
+        # but captured runs remain explicitly incomplete until the operator attests it was applied.
+        pass
+    for key in ("minimum_samples", "minimum_repetitions"):
+        _int(analysis.get(key), f"analysis.{key}", 1, 100)
+    if math.floor(duration / interval) < analysis["minimum_samples"]:
+        raise PerformanceError("Benchmark duration and sample interval cannot produce the configured minimum_samples.")
+    for key in ("noise_floor_percent", "frame_time_regression_percent", "memory_regression_percent", "network_regression_percent"):
+        _number(analysis.get(key), f"analysis.{key}", 0, 1000)
+    return value
+
+
+def config_path(project_root: Path) -> Path:
+    return resolve_project_path(project_root, CONFIG_REL)
+
+
+def _atomic_write(path: Path, data: str | bytes, overwrite: bool = False) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.parent.is_symlink() or (path.exists() and not overwrite) or path.is_symlink():
+        raise PerformanceError(f"Refusing to overwrite or write through a symlink: {path}")
+    mode = "wb" if isinstance(data, bytes) else "w"
+    kwargs = {} if mode == "wb" else {"encoding": "utf-8", "newline": "\n"}
+    with tempfile.NamedTemporaryFile(mode, dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False, **kwargs) as stream:
+        temporary = Path(stream.name)
+        stream.write(data)
+        stream.flush()
+    try:
+        if path.exists() and not overwrite:
+            raise PerformanceError(f"File appeared during write; refusing to overwrite: {path}")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def write_json_new(path: Path, value: dict[str, Any]) -> None:
+    _atomic_write(path, json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def load_config(project_root: Path) -> tuple[dict[str, Any], Path, bool]:
+    path = config_path(project_root)
+    if not path.exists():
+        return validate_config(default_config()), path, False
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_CONFIG_BYTES:
+        raise PerformanceError(f"Config is missing, unsafe, or exceeds {MAX_CONFIG_BYTES} bytes: {path}")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise PerformanceError(f"Could not read config: {exc}") from exc
+    return validate_config(value), path, True
+
+
+def template_root() -> Path:
+    return Path(__file__).resolve().parents[1] / "examples"
+
+
+def _lua_string(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def render_lua_config(config: dict[str, Any]) -> str:
+    """Render the Studio ModuleScript from the validated project-local JSON source of truth."""
+    validate_config(config)
+    project = config["project"]
+    benchmark = config["benchmark"]
+    device = config["device_profile"]
+    network = config["network_profile"]
+    inbound = network.get("inbound", {"latency_ms": network["latency_ms"], "jitter_ms": network["jitter_ms"], "packet_loss_percent": network["packet_loss_percent"]})
+    outbound = network.get("outbound", {"latency_ms": network["latency_ms"], "jitter_ms": network["jitter_ms"], "packet_loss_percent": network["packet_loss_percent"]})
+    values = [
+        ("version", VERSION),
+        ("run_id", benchmark["run_id"]),
+        ("project_name", project["name"]),
+        ("project_revision", project["revision"]),
+        ("build_fingerprint", project["build_fingerprint"]),
+        ("scenario", benchmark["scenario"]),
+        ("repetition", benchmark["repetition"]),
+        ("device_profile_id", device["id"]),
+        ("device_target", device["target"]),
+        ("capture_mode", device["capture_mode"]),
+        ("network_profile_id", network["id"]),
+        ("network_latency_ms", network["latency_ms"]),
+        ("network_jitter_ms", network["jitter_ms"]),
+        ("network_packet_loss_percent", network["packet_loss_percent"]),
+        ("network_inbound_latency_ms", inbound["latency_ms"]),
+        ("network_inbound_jitter_ms", inbound["jitter_ms"]),
+        ("network_inbound_packet_loss_percent", inbound["packet_loss_percent"]),
+        ("network_outbound_latency_ms", outbound["latency_ms"]),
+        ("network_outbound_jitter_ms", outbound["jitter_ms"]),
+        ("network_outbound_packet_loss_percent", outbound["packet_loss_percent"]),
+        ("network_simulator_applied", network["simulator_applied"]),
+        ("duration_seconds", benchmark["duration_seconds"]),
+        ("sample_interval_seconds", benchmark["sample_interval_seconds"]),
+        ("warmup_seconds", benchmark["warmup_seconds"]),
+        ("expected_clients", benchmark["expected_clients"]),
+        ("minimum_samples", config["analysis"]["minimum_samples"]),
+        ("allow_non_studio", benchmark["allow_non_studio"]),
+        ("allowed_test_place_id", benchmark["allowed_test_place_id"]),
+    ]
+    lines = ["-- Generated from .roblox-codex/performance.json by V56. Do not edit by hand.", "return {"]
+    for key, value in values:
+        literal = _lua_string(value) if isinstance(value, str) else ("true" if value is True else "false" if value is False else str(value))
+        lines.append(f"    {key} = {literal},")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def scaffold(project_root: Path, config: dict[str, Any], dry_run: bool = False) -> list[Path]:
+    root = project_root.expanduser().resolve()
+    source_root = validate_relative_path(config["source_root"], "source_root")
+    outputs: list[tuple[Path, Path]] = []
+    for destination, template_name in TEMPLATES.items():
+        relative = destination.replace("src/", source_root.rstrip("/") + "/", 1)
+        target = resolve_project_path(root, relative)
+        template = (template_root() / template_name).resolve()
+        try:
+            template.relative_to(template_root().resolve())
+        except ValueError as exc:
+            raise PerformanceError("Template path escaped the toolkit examples directory.") from exc
+        if target.exists() or target.is_symlink() or not template.is_file() or template.is_symlink():
+            raise PerformanceError(f"Unsafe, missing, or existing scaffold path: {target}")
+        outputs.append((target, template))
+    if dry_run:
+        return [target for target, _ in outputs]
+    written: list[Path] = []
+    try:
+        for target, template in outputs:
+            if template.name == "RobloxCodexPerformanceConfig.lua":
+                _atomic_write(target, render_lua_config(config))
+            else:
+                _atomic_write(target, template.read_bytes())
+            written.append(target)
+    except Exception:
+        for path in written:
+            path.unlink(missing_ok=True)
+        raise
+    return [target for target, _ in outputs]
+
+
+def _finite_metric(value: object, label: str, allow_none: bool = False) -> float | None:
+    if value is None and allow_none:
+        return None
+    return _number(value, label, 0, 1e9)
+
+
+def validate_capture(value: object) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise PerformanceError("Capture must be a JSON object.")
+    if value.get("schema_version") != 1 or value.get("toolkit_version") != VERSION:
+        raise PerformanceError(f"Capture must use schema_version 1 and toolkit_version {VERSION}.")
+    run = value.get("run")
+    if not isinstance(run, dict):
+        raise PerformanceError("Capture run metadata is missing.")
+    required_text = ("run_id", "project_name", "project_revision", "build_fingerprint", "scenario", "device_profile_id", "device_target", "capture_mode", "network_profile_id", "engine_version", "started_at")
+    for key in required_text:
+        if not isinstance(run.get(key), str) or not run[key].strip():
+            raise PerformanceError(f"Capture run.{key} must be a non-empty string.")
+    _int(run.get("repetition"), "run.repetition", 1, 1000)
+    _int(run.get("expected_clients"), "run.expected_clients", 1, 200)
+    _int(run.get("duration_seconds"), "run.duration_seconds", 30, 21600)
+    _int(run.get("sample_interval_seconds"), "run.sample_interval_seconds", 5, 120)
+    if run.get("device_target") not in ("desktop", "mobile", "tablet", "console", "unknown"):
+        raise PerformanceError("Capture run.device_target is unsupported.")
+    if run.get("capture_mode") not in ("real-hardware", "studio-device-emulator", "desktop-reference"):
+        raise PerformanceError("Capture run.capture_mode is unsupported.")
+    if not isinstance(run.get("allow_non_studio"), bool):
+        raise PerformanceError("Capture run.allow_non_studio must be boolean.")
+    place_id = _int(run.get("place_id"), "run.place_id", 0, 2**53 - 1)
+    allowed_place_id = _int(run.get("allowed_test_place_id"), "run.allowed_test_place_id", 0, 2**53 - 1)
+    if run["allow_non_studio"] and (place_id <= 0 or allowed_place_id <= 0 or place_id != allowed_place_id):
+        raise PerformanceError("Non-Studio capture must match the exact explicitly allowed test place ID.")
+    if not run["allow_non_studio"] and run["expected_clients"] > 8:
+        raise PerformanceError("Studio capture cannot expect more than eight clients.")
+    for key in ("network_latency_ms", "network_jitter_ms", "network_packet_loss_percent",
+                "network_inbound_latency_ms", "network_inbound_jitter_ms", "network_inbound_packet_loss_percent",
+                "network_outbound_latency_ms", "network_outbound_jitter_ms", "network_outbound_packet_loss_percent"):
+        _finite_metric(run.get(key), f"run.{key}")
+    if not isinstance(run.get("network_simulator_applied"), bool):
+        raise PerformanceError("run.network_simulator_applied must be a boolean attestation.")
+    samples = value.get("samples")
+    if not isinstance(samples, list) or not samples:
+        raise PerformanceError("Capture must contain at least one sample.")
+    last_sequence = 0
+    for index, sample in enumerate(samples):
+        if not isinstance(sample, dict) or sample.get("record_type") != "sample":
+            raise PerformanceError(f"samples[{index}] is not a sample record.")
+        if sample.get("run_id") != run["run_id"]:
+            raise PerformanceError(f"samples[{index}].run_id does not match run metadata.")
+        sequence = _int(sample.get("sequence"), f"samples[{index}].sequence", 1, 720)
+        if sequence <= last_sequence:
+            raise PerformanceError("Sample sequence values must be strictly increasing.")
+        last_sequence = sequence
+        elapsed = _finite_metric(sample.get("elapsed_seconds"), f"samples[{index}].elapsed_seconds")
+        if elapsed is not None and elapsed > run["duration_seconds"] + run.get("sample_interval_seconds", 120):
+            raise PerformanceError(f"samples[{index}].elapsed_seconds exceeds the benchmark duration.")
+        server = sample.get("server")
+        if not isinstance(server, dict):
+            raise PerformanceError(f"samples[{index}].server must be an object.")
+        _finite_metric(server.get("memory_mb"), f"samples[{index}].server.memory_mb", allow_none=True)
+        _finite_metric(server.get("heartbeat_work_ms"), f"samples[{index}].server.heartbeat_work_ms", allow_none=True)
+        _int(server.get("player_count"), f"samples[{index}].server.player_count", 0, 200)
+        frame = server.get("frame_time")
+        if not isinstance(frame, dict):
+            raise PerformanceError(f"samples[{index}].server.frame_time must be an object.")
+        for key in ("p50_ms", "p95_ms", "p99_ms", "max_ms", "over_16_7ms_pct", "over_33_3ms_pct"):
+            _finite_metric(frame.get(key), f"samples[{index}].server.frame_time.{key}")
+        clients = sample.get("clients")
+        if not isinstance(clients, list):
+            raise PerformanceError(f"samples[{index}].clients must be an array.")
+        seen_slots: set[str] = set()
+        for ci, client in enumerate(clients):
