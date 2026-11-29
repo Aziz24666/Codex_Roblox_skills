@@ -209,13 +209,13 @@ class OnboardingPlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "repository_audit.py"
             source = (
-                "EXPECTED_SKILLS_V46 = 288\\n"
-                "for newer_version in range(46, 35, -1):\\n"
-                "    pass\\n"
-                '    is_v46 = (root / "v46" / "VERSION").is_file()\\n'
-                "    if is_v46:\\n"
-                "        expected_skills = EXPECTED_SKILLS_V46\\n"
-                "    for item in required:\\n"
+                "EXPECTED_SKILLS_V46 = 288\n"
+                "for newer_version in range(46, 35, -1):\n"
+                "    pass\n"
+                '    is_v46 = (root / "v46" / "VERSION").is_file()\n'
+                "    if is_v46:\n"
+                "        expected_skills = EXPECTED_SKILLS_V46\n"
+                "    for item in required:\n"
             )
             path.write_text(source, encoding="utf-8")
             patch_cumulative_package.patch_repository_audit(path)
