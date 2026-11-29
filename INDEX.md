@@ -1,5 +1,5 @@
 # Current toolkit index
 
-The current development version is **V48.0.0** with **296 native Codex skills**. See [INDEX_V48.md](INDEX_V48.md) and [the V48 feature index](v48/INDEX_V48.md) for ethical monetization architecture, purchase receipt reliability, subscription entitlement lifecycle, transparent shop design, and the offline commerce-plan validator.
+The current development version is **V49.0.0** with **300 native Codex skills**. See [INDEX_V49.md](INDEX_V49.md) and [the V49 feature index](v49/INDEX_V49.md) for multi-place deployment, cross-version compatibility and migration gates, staged rollout and rollback rehearsal, release evidence, and the offline release-plan auditor.
 
-V47.0.0 remains the latest published release until V48 completes cross-platform and cumulative verification and is explicitly released. The V48 workflow rebuilds the cumulative V1–V48 package from the V41 published baseline, applies overlays in order, runs the V26–V48 regression suites, audits the full repository and package, and compares ZIP/TAR.XZ archives and SHA-256 checksums. All V1–V47 capabilities remain included.
+The V49 workflow rebuilds the cumulative V1–V49 package from the published V48 baseline, applies the V49 overlay, runs the historical regression suites, audits the complete repository/package, and compares ZIP/TAR.XZ contents and SHA-256 checksums. All published V1–V48 capabilities remain included.
