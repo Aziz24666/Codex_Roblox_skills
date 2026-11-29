@@ -115,7 +115,10 @@ def validate_plan(plan: Any) -> list[str]:
     for index, raw in enumerate(products):
         label = f"products[{index}]"
         product = _object(raw, label, PRODUCT_FIELDS, errors)
-        missing_fields = sorted(PRODUCT_FIELDS - set(product))
+        # The two identifier fields are mutually exclusive by product kind.
+        # They are validated below with kind-specific rules, not required on all entries.
+        required_product_fields = PRODUCT_FIELDS - {"marketplace_id", "subscription_id"}
+        missing_fields = sorted(required_product_fields - set(product))
         if missing_fields:
             errors.append(f"{label} is missing fields: {', '.join(missing_fields)}.")
         key = product.get("product_key")
