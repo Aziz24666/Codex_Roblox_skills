@@ -34,6 +34,7 @@ jobs:
           python -m unittest discover -s v53/tests -v
           python -m json.tool v53/schemas/luau-pipeline.schema.json >/dev/null
           python v53/tools/luau_pipeline.py --help >/dev/null
+          mkdir -p "$RUNNER_TEMP/v53-init-project"
           python v53/tools/luau_pipeline.py --project-root "$RUNNER_TEMP/v53-init-project" init
           python -m json.tool "$RUNNER_TEMP/v53-init-project/.roblox-codex/luau-pipeline.json" >/dev/null
 
