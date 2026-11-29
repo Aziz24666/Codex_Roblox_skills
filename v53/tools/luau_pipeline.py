@@ -240,6 +240,7 @@ def load_config(root, allow_missing=False):
     return load(root)
 
 # Stable test/integration API names.
+default_config = defaults
 validate_config = validate
 resolve_project_path = project_path
 discover_luau_files = discover
