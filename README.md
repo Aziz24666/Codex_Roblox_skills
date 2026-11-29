@@ -3,7 +3,7 @@
 [![V56 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v56-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v56-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current release: V56.0.0 — Advanced Performance and Device Engineering.** The cumulative V1–V56 toolkit preserves **304 native Codex skills**. V56 adds read-only client/server performance capture, device and network-profile metadata, matched repeated-run comparisons, and noise-aware regression screening. It preserves V55 Studio tests, V54 security review, V53 engineering, and V52 Studio MCP.
+**Current release: V56.0.0 — Advanced Performance and Device Engineering.** The cumulative V1–V56 toolkit preserves **304 native Codex skills**. V56 adds read-only client/server performance capture, device and network-profile metadata, matched repeated-run comparisons, and noise-aware regression screening. It preserves V55.0.0 — Roblox Studio Automated Testing Framework, V54 security review, V53 engineering, and V52 Studio MCP.
 
 ## What's new in V52
 
