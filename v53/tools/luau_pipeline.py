@@ -220,7 +220,7 @@ def build(root, config, overwrite=False):
     if output == manifest:
         raise PipelineError("Build output cannot overwrite the Rojo manifest.")
     if output.exists() and not overwrite:
-        raise PipelineError(f"Build artifact exists; use --overwrite to replace it: {output}")
+        raise PipelineError(f"Build artifact already exists; use --overwrite to replace it: {output}")
     result = invoke(config, "rojo", ["build", manifest.relative_to(root).as_posix(),
                     "--output", output.relative_to(root).as_posix()],
                     root, config["timeouts"]["build_seconds"])
