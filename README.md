@@ -3,7 +3,7 @@
 [![V56 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v56-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v56-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current release: V56.0.0 — Advanced Performance and Device Engineering.** The cumulative V1–V56 toolkit preserves **304 native Codex skills**. V56 adds repeatable client/server performance capture, matched device/network/load metadata, noise-aware comparisons and diagnostic next steps while preserving V1–V55 capabilities. V56 adds no native skill folders; it adds a project-local performance engineering workflow.
+**Next release candidate: V56.0.0 — Advanced Performance and Device Engineering.** The cumulative V1–V56 toolkit preserves **304 native Codex skills**. V56 adds repeatable client/server performance capture, matched device/network/load metadata, noise-aware comparisons and diagnostic next steps while preserving V1–V55 capabilities. V56 adds no native skill folders; it adds a project-local performance engineering workflow.
 
 ## What's new in V52
 
