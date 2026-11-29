@@ -25,7 +25,7 @@ Enable **Assistant → … → Manage MCP Servers → Studio as MCP server** in 
     python v52/tools/studio_mcp.py configure --apply
     python v52/tools/studio_mcp.py probe
 
-Read [the complete V52 integration guide](v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
+Read [the complete V52 integration guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
 
 ## What's new in V55
 
@@ -43,7 +43,7 @@ Quick start in a Roblox game project:
     python v55/tools/studio_test.py --project-root . validate
     python v55/tools/build_plugin.py --output ./RobloxCodexStudioTestRunner-v55.rbxmx
 
-Read [the V55 Studio automated testing guide](v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md). V55 CI compiles the Luau examples and runs cross-platform/cumulative checks; actual Studio playtests still require Roblox Studio. V55 does not save or publish experiences.
+Read [the V55 Studio automated testing guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md). V55 CI compiles the Luau examples and runs cross-platform/cumulative checks; actual Studio playtests still require Roblox Studio. V55 does not save or publish experiences.
 
 ## What's new in V54
 
@@ -58,7 +58,7 @@ Quick start in a Roblox game project:
     python v54/tools/security_audit.py --project-root . doctor --json
     python v54/tools/security_audit.py --project-root . scan --json
 
-Read [the V54 security audit guide](v54/docs/ROBLOX_SECURITY_AUDIT.md). A clean heuristic scan is not a security certification; review all findings and test the actual experience.
+Read [the V54 security audit guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v54/docs/ROBLOX_SECURITY_AUDIT.md). A clean heuristic scan is not a security certification; review all findings and test the actual experience.
 
 ## What's new in V53
 
@@ -74,11 +74,11 @@ Quick start in a Roblox game project:
     python v53/tools/luau_pipeline.py --project-root . check --json
     python v53/tools/luau_pipeline.py --project-root . verify --build --json
 
-Read [the V53 integration guide](v53/docs/LUAU_ENGINEERING_AND_BUILD_AUTOMATION.md). V53 orchestrates installed tools; it does not silently download them. Formatting is check-only by default, and builds do not overwrite existing artifacts unless explicitly requested. A Rojo build is not a Studio playtest.
+Read [the V53 integration guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v53/docs/LUAU_ENGINEERING_AND_BUILD_AUTOMATION.md). V53 orchestrates installed tools; it does not silently download them. Formatting is check-only by default, and builds do not overwrite existing artifacts unless explicitly requested. A Rojo build is not a Studio playtest.
 
 ## V52 foundation — Roblox Studio MCP
 
-V52 connects Codex to Roblox Studio's official built-in MCP server. It provides Studio session discovery, safe Codex config handling, approval boundaries for edits and Luau execution, and documented playtest/Output workflows. See [the V52 Studio MCP guide](v52/docs/STUDIO_MCP_INTEGRATION.md).
+V52 connects Codex to Roblox Studio's official built-in MCP server. It provides Studio session discovery, safe Codex config handling, approval boundaries for edits and Luau execution, and documented playtest/Output workflows. See [the V52 Studio MCP guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v52/docs/STUDIO_MCP_INTEGRATION.md).
 
 ## V51 foundation
 
@@ -140,7 +140,7 @@ V54 preserves the full V1–V53 cumulative toolkit and all 304 existing native s
 
 V52 preserves the full V1–V51 cumulative toolkit and all 304 existing native skills. It adds no duplicate skill-count padding. Roblox Studio MCP capabilities depend on the installed Studio build and the tools actually returned by `tools/list`. The V52 probe validates server initialization, essential tool availability, and Studio session discovery; it does not edit scripts or execute Luau.
 
-The official Studio MCP guide currently documents Windows and macOS launcher commands. Linux is reported as unsupported rather than guessed. See [V52 integration documentation](v52/docs/STUDIO_MCP_INTEGRATION.md).
+The official Studio MCP guide currently documents Windows and macOS launcher commands. Linux is reported as unsupported rather than guessed. See [V52 integration documentation](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v52/docs/STUDIO_MCP_INTEGRATION.md).
 
 The existing V51 planner remains deterministic heuristic routing. It proposes tasks but does not autonomously edit game source, run production services, or publish places. Studio changes and production decisions require user review and approval.
 
