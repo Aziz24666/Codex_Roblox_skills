@@ -1121,4 +1121,264 @@ def compare_captures(baseline: list[dict[str, Any]], candidate: list[dict[str, A
         threshold = max(float(analysis["noise_floor_percent"]), 2.0 * robust_noise, float(analysis[threshold_key]))
         change = statistics.median(paired)
         if change > threshold:
-            status = 
+            status = "regression"
+        elif change < -threshold:
+            status = "improvement"
+        else:
+            status = "within_noise_or_threshold"
+        outcomes.add(status)
+        output[metric] = {
+            "status": status,
+            "baseline_median": statistics.median(base_series),
+            "candidate_median": statistics.median(cand_series),
+            "change_percent": change,
+            "decision_threshold_percent": threshold,
+            "baseline_spread_mad_percent": robust_noise,
+            "paired_repetitions": len(paired),
+        }
+    if "regression" in outcomes and "improvement" in outcomes:
+        status = "mixed"
+    elif "regression" in outcomes:
+        status = "regression"
+    elif "improvement" in outcomes:
+        status = "improvement"
+    elif outcomes:
+        status = "no_material_change"
+    else:
+        status = "inconclusive"
+    return {
+        "version": VERSION,
+        "status": status,
+        "issues": [],
+        "comparison": {
+            "scenario": baseline[0]["run"]["scenario"],
+            "device_profile_id": baseline[0]["run"]["device_profile_id"],
+            "network_profile_id": baseline[0]["run"]["network_profile_id"],
+            "engine_version": baseline[0]["run"]["engine_version"],
+            "baseline_build_fingerprint": baseline[0]["run"]["build_fingerprint"],
+            "candidate_build_fingerprint": candidate[0]["run"]["build_fingerprint"],
+            "paired_repetitions": sorted(base_by_rep for base_by_rep in baseline_by_rep),
+            "minimum_repetitions": minimum,
+        },
+        "metrics": output,
+        "recommendations": optimization_recommendations({}, {"status": status, "metrics": output}),
+        "interpretation": "Changes are compared across matched repetitions. Thresholds include the configured floor, measured baseline spread, and per-metric regression guard. This is comparative evidence, not proof of a universal device or network result.",
+    }
+
+
+def optimization_recommendations(metrics: dict[str, float | None], comparison: dict[str, Any] | None = None) -> list[dict[str, str]]:
+    """Generate deterministic, evidence-triggered investigation suggestions; never auto-edit game code."""
+    recommendations: list[dict[str, str]] = []
+    if comparison is not None:
+        metric_advice = {
+            "server_frame_p95_ms": ("Server simulation / scheduler", "Inspect server hot paths, physics load, and work performed per Heartbeat. Use MicroProfiler before changing algorithms."),
+            "client_frame_p95_ms": ("Client frame pacing", "Profile the affected device with MicroProfiler and inspect per-frame Lua work, rendering complexity, and streaming behavior."),
+            "client_render_cpu_p95_native": ("Client render CPU", "Compare the same engine-native Stats.RenderCPUFrameTime values, then use a MicroProfiler trace to identify expensive render-thread tasks."),
+            "client_render_gpu_p95_native": ("Client render GPU", "Compare the same engine-native Stats.RenderGPUFrameTime values and inspect GPU-bound effects, materials, shadows, draw calls, and the MicroProfiler timeline."),
+            "server_frame_over_33_3ms_percent": ("Server frame spikes", "Reproduce the same scenario and profile expensive server tasks, physics, and replication bursts."),
+            "client_frame_over_33_3ms_percent": ("Client frame spikes", "Capture a device MicroProfiler trace around the spike and inspect draw calls, effects, UI, and per-frame scripts."),
+            "server_memory_peak_mb": ("Server memory", "Compare Developer Console memory categories and inspect retained Instances, caches, and long-lived tables."),
+            "client_memory_peak_mb": ("Client memory", "Compare client memory categories on the target hardware and inspect textures, meshes, UI assets, and retained Instances."),
+            "server_heartbeat_work_p95_ms": ("Server scheduler work", "Inspect server scheduler / Heartbeat work and move non-urgent work out of per-frame callbacks."),
+            "ping_rtt_p95_ms": ("Round-trip latency", "Check the same inbound and outbound network profile, reduce unnecessary request/response round trips, and verify server acknowledgement paths."),
+            "ping_timeout_rate_percent": ("Performance probe timeouts", "Investigate missed diagnostic ping responses and server/client stalls. This is not a packet-loss measurement."),
+        }
+        for key, result in comparison.get("metrics", {}).items():
+            if result.get("status") == "regression" and key in metric_advice:
+                title, action = metric_advice[key]
+                recommendations.append({"priority": "high", "area": title, "suggestion": action, "trigger": f"Matched baseline/candidate comparison marked {key} as a regression."})
+        if comparison.get("status") == "mixed":
+            recommendations.append({"priority": "medium", "area": "Trade-off review", "suggestion": "Review the regressing and improving metrics together; do not accept a change based on one headline number when another important area regressed.", "trigger": "The paired comparison contains both improvements and regressions."})
+        return recommendations
+
+    def add(priority: str, area: str, suggestion: str, key: str, threshold: float) -> None:
+        value = metrics.get(key)
+        if value is not None and value >= threshold:
+            recommendations.append({"priority": priority, "area": area, "suggestion": suggestion, "trigger": f"{key} was {value:.2f}, at or above the {threshold:.2f} investigation threshold."})
+
+    add("high", "Client frame pacing", "Capture a MicroProfiler trace on the target device. Inspect per-frame Lua work, render complexity, UI, particles, and streaming before optimizing.", "client_frame_p95_ms", 33.3)
+    add("medium", "Client frame pacing", "Review the 16.7 ms frame budget and look for repeated work on RenderStepped / PreRender; confirm on a physical target device.", "client_frame_p95_ms", 16.7)
+    add("high", "Server frame pacing", "Profile server Heartbeat work, physics, replication, and expensive loops in the same workload scenario.", "server_frame_p95_ms", 33.3)
+    add("medium", "Server scheduler work", "Inspect scheduler work and expensive server callbacks; move non-urgent work out of per-frame paths where safe.", "server_heartbeat_work_p95_ms", 16.7)
+    add("medium", "Long-session server memory", "Compare Developer Console memory categories and inspect retained Instances, caches, event connections, and tables; repeat after a controlled cleanup cycle.", "server_memory_growth_percent", 10.0)
+    add("medium", "Long-session client memory", "Check client memory categories and asset/Instance lifetimes on the same device; confirm that memory stabilizes after repeated gameplay loops.", "client_memory_growth_percent", 10.0)
+    add("medium", "Probe response timeouts", "Investigate delayed or missing diagnostic ping responses and correlate them with server/client stalls. Do not interpret this rate as packet loss.", "ping_timeout_rate_percent", 1.0)
+    return recommendations
+
+
+def import_output_file(input_path: Path) -> dict[str, Any]:
+    if input_path.is_symlink() or not input_path.is_file() or input_path.stat().st_size > MAX_OUTPUT_BYTES:
+        raise PerformanceError(f"Output log is missing, unsafe, or exceeds {MAX_OUTPUT_BYTES} bytes: {input_path}")
+    try:
+        return import_output_text(input_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError) as exc:
+        raise PerformanceError(f"Could not read Studio Output capture: {exc}") from exc
+
+
+def _print_json(value: Any) -> None:
+    print(json.dumps(value, indent=2, sort_keys=True))
+
+
+def _project_file(root: Path, value: str, label: str) -> Path:
+    return resolve_project_path(root, value)
+
+
+def command_init(args: argparse.Namespace) -> int:
+    _, path, exists = load_config(args.project_root)
+    if exists:
+        raise PerformanceError(f"Config already exists; refusing to overwrite: {path}")
+    write_json_new(path, default_config())
+    print(f"Created {path}. Set the run ID, revision, build fingerprint, device, network and repetition before capture.")
+    return 0
+
+
+def command_scaffold(args: argparse.Namespace) -> int:
+    config, _, _ = load_config(args.project_root)
+    paths = scaffold(args.project_root, config, dry_run=args.dry_run)
+    for path in paths:
+        print(("WOULD CREATE " if args.dry_run else "CREATED ") + str(path))
+    print("No existing files were overwritten.")
+    return 0
+
+
+def command_render_config(args: argparse.Namespace) -> int:
+    config, _, exists = load_config(args.project_root)
+    if not exists:
+        raise PerformanceError("Run init before rendering the Studio ModuleScript.")
+    target = resolve_project_path(args.project_root, f"{config['source_root'].rstrip('/')}/ReplicatedStorage/RobloxCodexPerformanceConfig.lua")
+    if not target.is_file() or target.is_symlink():
+        raise PerformanceError(f"Performance ModuleScript is missing; run scaffold first: {target}")
+    _atomic_write(target, render_lua_config(config), overwrite=args.overwrite)
+    print(f"Updated {target} from {CONFIG_REL}.")
+    return 0
+
+
+def command_validate(args: argparse.Namespace) -> int:
+    config, path, exists = load_config(args.project_root)
+    result = {"status": "passed", "config_path": str(path), "config_found": exists, "run_ready": True, "issues": []}
+    b = config["benchmark"]
+    p = config["project"]
+    for label, value in (("run_id", b["run_id"]), ("project.revision", p["revision"]), ("project.build_fingerprint", p["build_fingerprint"])):
+        if value.lower().startswith(("replace", "set-before", "todo")) or (label == "project.revision" and value.lower() in ("working-tree", "unknown", "unspecified")):
+            result["run_ready"] = False
+            result["issues"].append(f"{label} is still a placeholder.")
+    profile = config["network_profile"]
+    constrained = any(profile.get(key, 0) > 0 for key in ("latency_ms", "jitter_ms", "packet_loss_percent"))
+    constrained = constrained or any(
+        profile.get(direction, {"latency_ms": profile["latency_ms"], "jitter_ms": profile["jitter_ms"], "packet_loss_percent": profile["packet_loss_percent"]})[key] > 0
+        for direction in ("inbound", "outbound") for key in ("latency_ms", "jitter_ms", "packet_loss_percent")
+    )
+    if constrained and not profile["simulator_applied"]:
+        result["run_ready"] = False
+        result["issues"].append("A non-zero network profile is configured but has not been attested as applied in Studio.")
+    if not exists:
+        result["status"] = "blocked"
+        result["issues"].append("Run init to create a project-local configuration.")
+    if result["issues"]:
+        result["status"] = "blocked"
+    _print_json(result)
+    return 0 if result["status"] == "passed" else 2
+
+
+def command_doctor(args: argparse.Namespace) -> int:
+    config, path, exists = load_config(args.project_root)
+    files = []
+    missing = []
+    for destination in TEMPLATES:
+        relative = destination.replace("src/", config["source_root"].rstrip("/") + "/", 1)
+        target = resolve_project_path(args.project_root, relative)
+        (files if target.is_file() and not target.is_symlink() else missing).append(relative)
+    result = {"status": "passed" if exists and not missing else "blocked", "config_path": str(path), "config_found": exists, "probe_files": files, "missing_probe_files": missing, "runtime_capture_executed": False}
+    _print_json(result)
+    return 0 if result["status"] == "passed" else 2
+
+
+def command_import(args: argparse.Namespace) -> int:
+    root = args.project_root.expanduser().resolve()
+    input_path = _project_file(root, args.input, "input")
+    output_path = _project_file(root, args.output, "output")
+    capture = import_output_file(input_path)
+    minimum = load_config(root)[0]["analysis"]["minimum_samples"] if config_path(root).is_file() else 5
+    capture["quality"] = assess_quality(capture, minimum)
+    write_json_new(output_path, capture) if not args.overwrite else _atomic_write(output_path, json.dumps(capture, indent=2, sort_keys=True) + "\n", overwrite=True)
+    _print_json({"status": capture["quality"]["status"], "output": str(output_path), "quality": capture["quality"]})
+    return 0 if capture["quality"]["status"] == "complete" else 2
+
+
+def command_analyze(args: argparse.Namespace) -> int:
+    root = args.project_root.expanduser().resolve()
+    capture = load_capture(_project_file(root, args.input, "input"))
+    config = load_config(root)[0]
+    quality = assess_quality(capture, config["analysis"]["minimum_samples"])
+    metrics = session_metrics(capture)
+    report = {"version": VERSION, "status": quality["status"], "quality": quality, "run": capture["run"], "metrics": metrics, "recommendations": optimization_recommendations(metrics)}
+    output = _project_file(root, args.output, "output") if args.output else None
+    if output:
+        data = json.dumps(report, indent=2, sort_keys=True) + "\n"
+        _atomic_write(output, data, overwrite=args.overwrite)
+    _print_json(report)
+    return 0 if quality["status"] == "complete" else 2
+
+
+def command_compare(args: argparse.Namespace) -> int:
+    root = args.project_root.expanduser().resolve()
+    config = load_config(root)[0]
+    baseline = [load_capture(_project_file(root, item, "baseline")) for item in args.baseline]
+    candidate = [load_capture(_project_file(root, item, "candidate")) for item in args.candidate]
+    report = compare_captures(baseline, candidate, config)
+    output = _project_file(root, args.output, "output")
+    _atomic_write(output, json.dumps(report, indent=2, sort_keys=True) + "\n", overwrite=args.overwrite)
+    _print_json(report)
+    return 1 if report["status"] in ("regression", "mixed") else 0 if report["status"] in ("improvement", "no_material_change") else 2
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project-root", type=Path, default=Path.cwd())
+    sub = parser.add_subparsers(dest="command", required=True)
+    init = sub.add_parser("init", help="Create a project-local performance benchmark config.")
+    init.set_defaults(func=command_init)
+    scaffold_parser = sub.add_parser("scaffold", help="Create non-overwriting Luau performance probes.")
+    scaffold_parser.add_argument("--dry-run", action="store_true")
+    scaffold_parser.set_defaults(func=command_scaffold)
+    render = sub.add_parser("render-config", help="Regenerate the Studio ModuleScript from JSON configuration.")
+    render.add_argument("--overwrite", action="store_true", help="Explicitly replace the existing generated ModuleScript.")
+    render.set_defaults(func=command_render_config)
+    validate = sub.add_parser("validate", help="Validate benchmark config and run metadata.")
+    validate.set_defaults(func=command_validate)
+    doctor = sub.add_parser("doctor", help="Check config and probe installation; does not run Roblox.")
+    doctor.set_defaults(func=command_doctor)
+    imp = sub.add_parser("import-output", help="Convert marked Studio Output lines into a structured capture.")
+    imp.add_argument("--input", required=True, help="Project-relative text file containing copied Studio Output lines.")
+    imp.add_argument("--output", required=True, help="Project-relative JSON capture destination.")
+    imp.add_argument("--overwrite", action="store_true")
+    imp.set_defaults(func=command_import)
+    analyze = sub.add_parser("analyze", help="Analyze one captured benchmark run.")
+    analyze.add_argument("--input", required=True)
+    analyze.add_argument("--output")
+    analyze.add_argument("--overwrite", action="store_true")
+    analyze.set_defaults(func=command_analyze)
+    compare = sub.add_parser("compare", help="Compare matched baseline/candidate repetitions.")
+    compare.add_argument("--baseline", action="append", required=True)
+    compare.add_argument("--candidate", action="append", required=True)
+    compare.add_argument("--output", required=True)
+    compare.add_argument("--overwrite", action="store_true")
+    compare.set_defaults(func=command_compare)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        args.project_root = args.project_root.expanduser().resolve()
+        if not args.project_root.is_dir():
+            raise PerformanceError(f"Project root is not a directory: {args.project_root}")
+        return args.func(args)
+    except (OSError, UnicodeError, PerformanceError, json.JSONDecodeError) as exc:
+        print("ERROR: " + str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
