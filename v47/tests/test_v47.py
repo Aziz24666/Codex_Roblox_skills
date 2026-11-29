@@ -202,6 +202,32 @@ class OnboardingPlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Symlink"):
                 v47.safe_path(root, "link.json")
 
+
+    def test_cumulative_auditor_patch_upgrades_v46_audit_idempotently(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import patch_cumulative_package
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "repository_audit.py"
+            source = (
+                "EXPECTED_SKILLS_V46 = 288\\n"
+                "for newer_version in range(46, 35, -1):\\n"
+                "    pass\\n"
+                '    is_v46 = (root / "v46" / "VERSION").is_file()\\n'
+                "    if is_v46:\\n"
+                "        expected_skills = EXPECTED_SKILLS_V46\\n"
+                "    for item in required:\\n"
+            )
+            path.write_text(source, encoding="utf-8")
+            patch_cumulative_package.patch_repository_audit(path)
+            upgraded = path.read_text(encoding="utf-8")
+            self.assertIn("EXPECTED_SKILLS_V47 = 292", upgraded)
+            self.assertIn("range(47, 35, -1)", upgraded)
+            self.assertIn('is_v47 = (root / "v47" / "VERSION").is_file()', upgraded)
+            self.assertIn("    if is_v47:", upgraded)
+            self.assertIn('"v47/tools/v47.py"', upgraded)
+            patch_cumulative_package.patch_repository_audit(path)
+            self.assertEqual(upgraded, path.read_text(encoding="utf-8"))
+
     def test_report_is_written_atomically(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
