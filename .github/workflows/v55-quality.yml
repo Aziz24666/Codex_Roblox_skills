@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   cross-platform:
-    name: V55 tests (${{ matrix.os }})
+    name: V55 Python tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -26,28 +26,63 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.13'
-      - name: Compile, test, validate schema, and smoke-test CLI
+      - name: Compile, test, validate schemas, and smoke-test the project workflow
         shell: bash
         run: |
           set -euo pipefail
-          python -m py_compile v55/tools/*.py v55/tests/test_studio_test_framework.py
+          python -m py_compile v55/tools/*.py v55/tests/*.py
           python -m unittest discover -s v55/tests -v
-          python -m json.tool v55/schemas/test-manifest.schema.json >/dev/null
-          project="$RUNNER_TEMP/v55-project"
-          mkdir -p "$project"
-          python v55/tools/studio_test_framework.py --project-root "$project" init
-          python v55/tools/studio_test_framework.py --project-root "$project" scaffold --apply
-          python v55/tools/studio_test_framework.py --project-root "$project" validate --json > "$RUNNER_TEMP/manifest.json"
-          python -m json.tool "$RUNNER_TEMP/manifest.json" >/dev/null
-          python v55/tools/studio_test_framework.py --project-root "$project" doctor --json > "$RUNNER_TEMP/doctor.json"
-          python -m json.tool "$RUNNER_TEMP/doctor.json" >/dev/null
-          python -c "import json,sys; assert json.load(open(sys.argv[1], encoding='utf-8'))['status'] == 'ready'" "$RUNNER_TEMP/doctor.json"
+          python -m json.tool v55/schemas/studio-test-config.schema.json >/dev/null
+          python -m json.tool v55/examples/studio-test-config.example.json >/dev/null
+          mkdir -p "$RUNNER_TEMP/v55-project"
+          python v55/tools/studio_test.py --project-root "$RUNNER_TEMP/v55-project" init
+          python v55/tools/studio_test.py --project-root "$RUNNER_TEMP/v55-project" scaffold
+          python v55/tools/studio_test.py --project-root "$RUNNER_TEMP/v55-project" validate
+          python v55/tools/studio_test.py --project-root "$RUNNER_TEMP/v55-project" doctor
+          python v55/tools/build_plugin.py --output "$RUNNER_TEMP/RobloxCodexStudioTestRunner-v55.rbxmx"
+          python -c "import sys,xml.etree.ElementTree as E; r=E.parse(sys.argv[1]).getroot(); i=r.find('./Item'); assert i is not None and i.get('class')=='Script'; p={x.get('name'):x for x in i.find('Properties')}; assert p['RunContext'].text=='3'; assert p['Name'].text=='RobloxCodexStudioTestRunner'" "$RUNNER_TEMP/RobloxCodexStudioTestRunner-v55.rbxmx"
+
+  luau-compile:
+    name: Compile V55 Studio Lua sources
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install pinned Luau compiler
+        env:
+          LUAU_VERSION: '0.746'
+          LUAU_SHA256: '30f11c9cde8be2dc0e3066d210705532aac3726a2db89a6c5078080b6faa6cf8'
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/luau-ubuntu.zip"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip" \
+            --output "$archive"
+          echo "${LUAU_SHA256}  ${archive}" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/luau"
+          unzip -q "$archive" -d "$RUNNER_TEMP/luau"
+          compiler="$(find "$RUNNER_TEMP/luau" -type f -name luau-compile -print -quit)"
+          test -n "$compiler"
+          chmod +x "$compiler"
+          echo "LUAU_COMPILER=$compiler" >> "$GITHUB_ENV"
+      - name: Compile every V55 Lua/Luau source file
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' file; do
+            "$LUAU_COMPILER" "$file" >/dev/null
+            count=$((count + 1))
+          done < <(find v55/examples -type f -name '*.lua' -print0)
+          test "$count" -ge 5
+          echo "Compiled $count V55 Lua/Luau files."
 
   cumulative-build:
     name: Cumulative V1-V55 package and regression gates
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    needs: cross-platform
+    needs: [cross-platform, luau-compile]
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -59,21 +94,29 @@ jobs:
           python-version: '3.13'
       - name: Install inherited regression dependencies
         run: python -m pip install --disable-pip-version-check -r v43/tests/requirements-test.txt -r v44/tests/requirements-test.txt -r v45/tests/requirements-test.txt -r v46/tests/requirements-test.txt -r v47/tests/requirements-test.txt -r v48/tests/requirements-test.txt -r v49/tests/requirements-test.txt -r v50/tests/requirements-test.txt -r v51/tests/requirements-test.txt
-      - name: Download and unpack published V54 baseline
+      - name: Download and verify the published V54 cumulative baseline
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --silent --show-error "https://github.com/Aziz24666/Codex_Roblox_skills/releases/download/v54.0.0/roblox-codex-game-studio-kit-v54.zip" --output "$RUNNER_TEMP/v54.zip"
-          unzip -t "$RUNNER_TEMP/v54.zip"
-          mkdir -p "$RUNNER_TEMP/unpack"
-          unzip -q "$RUNNER_TEMP/v54.zip" -d "$RUNNER_TEMP/unpack"
-          mv "$RUNNER_TEMP/unpack/roblox-codex-game-studio-kit-v54" "$RUNNER_TEMP/roblox-codex-game-studio-kit-v55"
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
+            "https://github.com/Aziz24666/Codex_Roblox_skills/releases/download/v54.0.0/roblox-codex-game-studio-kit-v54.zip" \
+            --output roblox-codex-game-studio-kit-v54.zip
+          curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
+            "https://github.com/Aziz24666/Codex_Roblox_skills/releases/download/v54.0.0/SHA256SUMS-RELEASE.txt" \
+            --output SHA256SUMS-V54.txt
+          grep 'roblox-codex-game-studio-kit-v54.zip$' SHA256SUMS-V54.txt > V54-ZIP-SHA256.txt
+          sha256sum --check V54-ZIP-SHA256.txt
+          unzip -t roblox-codex-game-studio-kit-v54.zip
+          mkdir -p "$RUNNER_TEMP/v54-unpack"
+          unzip -q roblox-codex-game-studio-kit-v54.zip -d "$RUNNER_TEMP/v54-unpack"
+          mv "$RUNNER_TEMP/v54-unpack/roblox-codex-game-studio-kit-v54" "$RUNNER_TEMP/roblox-codex-game-studio-kit-v55"
           echo "PACKAGE_ROOT=$RUNNER_TEMP/roblox-codex-game-studio-kit-v55" >> "$GITHUB_ENV"
-      - name: Patch V55 and run inherited regression suites
+      - name: Patch V55 and run all inherited regression suites
         shell: bash
         run: |
           set -euo pipefail
-          python -m py_compile v55/tools/*.py v55/tests/test_studio_test_framework.py
+          python -m py_compile v55/tools/*.py v55/tests/*.py
           python -m unittest discover -s v55/tests -v
           python v55/tools/patch_cumulative_package.py --package-root "$PACKAGE_ROOT" --source-root "$GITHUB_WORKSPACE"
           python "$PACKAGE_ROOT/v55/tools/audit_cumulative_package.py" --root "$PACKAGE_ROOT"
@@ -86,7 +129,8 @@ jobs:
           done
           python "$PACKAGE_ROOT/tools/repository_audit.py" --root "$PACKAGE_ROOT"
           python "$PACKAGE_ROOT/v55/tools/audit_cumulative_package.py" --root "$PACKAGE_ROOT"
-      - name: Remove generated files and verify release archives
+          python "$PACKAGE_ROOT/v55/tools/build_plugin.py" --output "$RUNNER_TEMP/RobloxCodexStudioTestRunner-v55.rbxmx"
+      - name: Remove generated files and verify identical release archives
         shell: bash
         run: |
           set -euo pipefail
@@ -103,7 +147,7 @@ jobs:
           tar -xJf "$RUNNER_TEMP/roblox-codex-game-studio-kit-v55.tar.xz" -C "$RUNNER_TEMP/check-tar"
           diff -qr "$RUNNER_TEMP/check-zip/$name" "$RUNNER_TEMP/check-tar/$name"
           cd "$RUNNER_TEMP"
-          sha256sum roblox-codex-game-studio-kit-v55.zip roblox-codex-game-studio-kit-v55.tar.xz > SHA256SUMS-RELEASE.txt
+          sha256sum roblox-codex-game-studio-kit-v55.zip roblox-codex-game-studio-kit-v55.tar.xz RobloxCodexStudioTestRunner-v55.rbxmx > SHA256SUMS-RELEASE.txt
           sha256sum --check SHA256SUMS-RELEASE.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -111,6 +155,7 @@ jobs:
           path: |
             ${{ runner.temp }}/roblox-codex-game-studio-kit-v55.zip
             ${{ runner.temp }}/roblox-codex-game-studio-kit-v55.tar.xz
+            ${{ runner.temp }}/RobloxCodexStudioTestRunner-v55.rbxmx
             ${{ runner.temp }}/SHA256SUMS-RELEASE.txt
           if-no-files-found: error
           retention-days: 14
@@ -136,10 +181,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="v55.0.0"
           test "$(tr -d '\r\n' < v55/VERSION)" = "55.0.0"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists; refusing to overwrite it." >&2
+          if gh release view v55.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v55.0.0 already exists; refusing to overwrite it." >&2
             exit 1
           fi
-          gh release create "$tag" release-assets/roblox-codex-game-studio-kit-v55.zip release-assets/roblox-codex-game-studio-kit-v55.tar.xz release-assets/SHA256SUMS-RELEASE.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag — Roblox Codex Game Studio Kit" --notes-file RELEASE_NOTES_V55.md
+          gh release create v55.0.0 \
+            release-assets/roblox-codex-game-studio-kit-v55.zip \
+            release-assets/roblox-codex-game-studio-kit-v55.tar.xz \
+            release-assets/RobloxCodexStudioTestRunner-v55.rbxmx \
+            release-assets/SHA256SUMS-RELEASE.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "V55.0.0 — Roblox Codex Game Studio Kit" \
+            --notes-file RELEASE_NOTES_V55.md

@@ -1,95 +1,91 @@
 # V55 — Roblox Studio Automated Testing Framework
 
-V55 implements the roadmap milestone for testing the game itself. It builds on V52's official Studio MCP integration and V53's Luau/Rojo pipeline. It uses native Roblox Studio APIs rather than a simulated Python runner.
+V55 adds a Studio-only automated test harness for real Roblox gameplay projects. It uses Roblox's TestService, StudioTestService, and VirtualInput APIs, building on V52's official Studio MCP integration.
 
-## Architecture
+## Deliverables
 
-1. **Studio plugin:** developer selects Solo, 2, 4, or 8 clients. The plugin calls StudioTestService and passes a run request.
-2. **Server runner:** a Script in ServerScriptService checks Studio/TestService state, waits for the requested players and client agents, loads suite ModuleScripts, registers tests, and executes the selected filter.
-3. **Test modules:** game-specific tests use TestCase:Check() and TestCase:Require(). They can request client probes or UI actions through the test context.
-4. **Client agent:** a LocalScript handles test requests during Studio sessions. It reports readiness and can send input into the experience GUI with UserInputService:CreateVirtualInput().
-5. **Evidence:** the server returns a serializable report through StudioTestService:EndTest(). The plugin attaches available LogService history and displays JSON.
-6. **Local CLI:** initializes a manifest, scaffolds files without overwriting, validates evidence, and derives passed/failed/blocked/incomplete status.
+- Separate server and client TestService suites.
+- Client-ready handshake before test-start messages are sent.
+- Plugin-driven multiplayer tests with up to eight simulated clients, staggered late joins, and a requested-client leave check.
+- Optional client-side UI taps injected with VirtualInput, plus game-specific UI assertions.
+- RemoteEvent test patterns: client suites send test requests; the server suite runs after client reports and verifies server-authoritative state.
+- Bounded Studio Output capture from LogService.MessageOut, with basic redaction.
+- Python CLI for config initialization, safe scaffolding, structural checks, report validation, and regression scaffolds.
+- A .rbxmx builder that sets Plugin RunContext.
+- Failed-test regression scaffolds that deliberately remain skipped until a developer implements and verifies them.
 
-## Setup
+V55 preserves all **304 native Codex skills** and adds no duplicate skill folders.
 
-From the Roblox game project's root:
+## Quick start
 
-    python <toolkit-root>/v55/tools/studio_test_framework.py --project-root . init
-    python <toolkit-root>/v55/tools/studio_test_framework.py --project-root . scaffold --apply
-    python <toolkit-root>/v55/tools/studio_test_framework.py --project-root . doctor --json
+Run the commands from your game-project root, replacing TOOLKIT_ROOT with your cumulative toolkit checkout path.
 
-The scaffold command writes only under roblox-codex-tests/ and refuses to overwrite existing files. It writes a reference default.project.json for Rojo. Merge those harness nodes into the game's existing project tree; do not replace existing mappings or source files.
-
-Install roblox-codex-tests/plugin/RobloxCodexTestRunner.plugin.lua as a local Studio plugin. Open the target place and click Roblox Codex Tests. Select Solo or a multiplayer count of 2, 4, or 8. Enter a suite name to filter, or leave it blank to run all tests. Use a disposable development/test place.
-
-## Registering tests
-
-Place ModuleScripts in ServerScriptService/RobloxCodexTests/Suites. Each module returns a function receiving (TestService, context) and registers one or more suites. Example:
-
-~~~lua
-return function(TestService, context)
-    local suite = TestService:RegisterSuite("Inventory", {
-        Tags = { "gameplay", "regression" },
-        TimeoutSec = 30,
-    })
-
-    suite:RegisterTest("inventory starts empty", function(test)
-        local inventory = require(game.ReplicatedStorage.Inventory)
-        test:Check(#inventory.new():GetItems(), 0, "new inventory should be empty")
-    end, { Tags = { "smoke" } })
-
-    suite:RegisterTest("first client has a PlayerGui", function(test)
-        local player = context.Players[1]
-        test:Require(player ~= nil, true, "a test client must have joined")
-        local response = context:RequestClient(player, { type = "probe" }, 10)
-        test:Check(response.ok, true, "client agent should respond")
-        test:Check(response.hasPlayerGui, true, "client should have PlayerGui")
-    end)
-end
+~~~sh
+python TOOLKIT_ROOT/v55/tools/studio_test.py --project-root . init
+python TOOLKIT_ROOT/v55/tools/studio_test.py --project-root . scaffold
+python TOOLKIT_ROOT/v55/tools/studio_test.py --project-root . validate
+python TOOLKIT_ROOT/v55/tools/studio_test.py --project-root . doctor
 ~~~
 
-Adapt sample tests to real project modules and expected behavior. A robust test asserts a behavior/state transition, not merely that an object exists.
+The default source root is src. Generated scripts and test modules are placed under src/; the plugin source copy is placed under .roblox-codex/plugins/. Change source_root in .roblox-codex/studio-tests.json before scaffolding if your Rojo source directory differs. Merge or sync the generated files into the source tree already mapped by your existing Rojo project. Scaffold refuses to overwrite files.
 
-## Filtering and failure reproduction
+Build the local Studio plugin model from the toolkit checkout:
 
-TestService supports Suite, NamePattern, TestId, and IncludeTags filters. The plugin suite box selects a suite; blank means all registered tests. Each result carries the opaque TestId returned by Roblox. The CLI replay command extracts exact TestId filters for failed/timed-out cases:
+~~~sh
+python v55/tools/build_plugin.py --output ./RobloxCodexStudioTestRunner-v55.rbxmx
+~~~
 
-    python v55/tools/studio_test_framework.py --project-root . replay path/to/report.json --json
+Install that model locally as a development plugin in Studio. Do not insert it into the game DataModel or publish it as a game asset. Open the intended place and use the Roblox Codex — Studio Tests dock widget. A run starts only after you explicitly click Start Studio test.
 
-Pass that exact ID to TestService:RunTestsAsync({ TestId = "..." }) in a later Studio session. Never reconstruct the ID from a suite or test name.
+## Authoring tests
 
-## Multiplayer, joins, remotes, and UI
+Edit src/ReplicatedStorage/RobloxCodexTests/ClientTests.lua for client-visible state, PlayerGui, menus, and UI interactions. The plugin accepts up to ten screen-space x,y points separated by semicolons, for example 320,240;480,360. The same sequence is injected into each simulated client after the ready handshake and warmup. VirtualInput cannot interact with Roblox CoreGui. A delivered click proves only that input was injected; add assertions that check the expected UI behavior.
 
-The plugin starts a real server with the selected number of simulated clients, bounded by Roblox's documented maximum of eight. The server waits for the requested clients and their agent-ready messages. The shared context exposes the observed Player list, AddPlayers(), and RequestClient(). Use these helpers in game-specific test modules to create controlled join/leave and remote-boundary cases.
+Edit src/ReplicatedStorage/RobloxCodexTests/ServerTests.lua for server-authoritative state checks. It runs after client suites report, so use it to verify the actual result of client RemoteEvent interactions. For example, assert that a rejected client request did not change server-owned currency, inventory, rewards, or progression. Adapt the example to your own game schema; V55 does not guess remote names or state locations.
 
-The client agent supports:
-- **probe:** reports PlayerGui presence and input capabilities.
-- **click:** resolves a dot-separated path beneath PlayerGui, requires a GuiButton, then clicks its center.
-- **key:** sends a named Enum.KeyCode press/release pair.
-- **text:** types into the currently focused experience TextBox.
-- **leave:** asks the client to leave the test; assert PlayerRemoving on the server rather than expecting a post-leave response.
+The plugin can start 1–8 clients and add late joiners, with the total limited to eight. Its optional leave test asks one client to disconnect after reporting and marks the overall run incomplete unless that specific player's departure is observed.
 
-VirtualInput may be unavailable in a particular Studio session. If CreateVirtualInput() returns nil or an input action errors, the agent reports the failure. VirtualInput is intended for the experience UI and blocks interactions with CoreGui. A successful input injection does not prove the intended game behavior; assert the resulting state in TestService.
+## Results and report validation
 
-For RemoteEvent tests, call the actual game remote and assert the real server-side result. Include valid, invalid-type, out-of-range, unauthorized, duplicate, and rate-limited cases as relevant. The framework does not infer your game's security policy or automatically test arbitrary remotes.
+The plugin displays a JSON result returned by StudioTestService:EndTest(). Copy the JSON to a project-local file such as .roblox-codex/reports/latest-studio-run.json, then run:
 
-## Output and evidence
+~~~sh
+python TOOLKIT_ROOT/v55/tools/studio_test.py --project-root . report --input .roblox-codex/reports/latest-studio-run.json
+~~~
 
-The plugin reads LogService history after a session and attaches the bounded entries it can retrieve. Output history may not cover every remote client/server context on every Studio version. Inspect output_log.available, scope, and entries. For missing or context-specific output, use V52's official Studio MCP get_console_output tool and preserve that output with the report. Do not label evidence complete when unavailable.
+V55 uses four distinct statuses:
+- **passed**: server and every expected client supplied complete evidence; every group has at least one passing test and no failed/timed-out tests; any requested leave was observed.
+- **failed**: at least one suite has a failed or timed-out test.
+- **blocked**: a required suite could not run or setup was blocked.
+- **incomplete**: expected client evidence is missing, a requested leave was not observed, a result is unknown, or evidence is otherwise incomplete.
 
-The local report validator requires a completed TestService run, non-zero test count, consistent test and aggregate counts, zero failures, all requested clients, known statuses and TestIds, and Output evidence. If any condition is not met the report is blocked or incomplete, not passed. Strict mode also rejects skipped tests unless allow_skipped is enabled in .roblox-codex/studio-tests.json.
+A NoTests or all-skipped run is not a pass. The CLI cross-checks test counts against detailed test results before accepting a report as passed. The plugin captures at most 200 Output messages observed through LogService.MessageOut and redacts common token patterns only. Redaction is not a guarantee; never put credentials, cookies, personal information, or secrets in test names, assertion messages, errors, or Output. Review reports before sharing.
 
-## Running through MCP
+## Regression scaffolding
 
-Use V52's official Studio MCP tools to inspect the target place, verify the plugin/scripts, start approved playtests, stop them, and collect Output. A successful MCP connection or the absence of visible errors is not proof that the automated suite passed.
+Generate a scaffold from a failed report:
 
-## Safety and limitations
+~~~sh
+python TOOLKIT_ROOT/v55/tools/studio_test.py --project-root . regression --report .roblox-codex/reports/latest-studio-run.json --test-id "Suite::test id" --kind server
+~~~
 
-- Use a disposable development place and test-only data stores; do not target production data or production publishing.
-- The plugin starts sessions only when a developer presses a run button. It does not auto-publish, save, or edit a live experience.
-- TestService APIs are unavailable in Edit mode and published experiences; the server runner exits if TestService.Enabled is false.
-- Test callbacks execute game code. Review test modules and disable/mock external service calls.
-- The runner loads only ModuleScripts in the configured suite folder. Do not place untrusted modules there.
-- Multiplayer sessions consume Studio and machine resources; choose the smallest client count needed.
-- CI validates the Python tool, package, schema, and harness templates. It does not claim that a real Studio game session was run.
+The test ID must refer to a failed, timed-out, or unknown result. The new file is non-overwriting and intentionally calls context:Skip(). Recreate the smallest deterministic failure, write the assertions, register the returned module, and remove the skip only after verifying the regression in Studio. A generated TODO is not a working test.
+
+## Safety and verification boundaries
+
+- TestService.Enabled is false in Edit mode and published live servers. The sample runners check it before registering or running tests.
+- ExecuteMultiplayerTestAsync is called by the plugin; AddPlayers and EndTest remain server-side; client LeaveTest calls check CanLeaveTest first.
+- V55 does not save places, publish experiences, call Open Cloud, or directly access DataStores. Custom tests should use isolated test fixtures and must not mutate production data.
+- Scaffolding never overwrites existing project files, and the plugin builder refuses to overwrite its output.
+- The Python CLI validates configuration and captured evidence; it does not control Studio or claim that runtime tests occurred.
+- CI compiles the Luau examples and runs Python/cumulative regression checks. Actual Studio multiplayer, UI, join/leave, deliberate-failure, and Output-capture acceptance tests still require Roblox Studio.
+
+## Official Roblox references
+
+- [TestService](https://create.roblox.com/docs/reference/engine/classes/TestService)
+- [TestSuite](https://create.roblox.com/docs/reference/engine/classes/TestSuite)
+- [TestCase](https://create.roblox.com/docs/reference/engine/classes/TestCase)
+- [TestRunResult](https://create.roblox.com/docs/reference/engine/classes/TestRunResult)
+- [StudioTestService](https://create.roblox.com/docs/reference/engine/classes/StudioTestService)
+- [VirtualInput](https://create.roblox.com/docs/reference/engine/classes/VirtualInput)
+- [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes)

@@ -96,13 +96,17 @@ Use the V53 project-local pipeline to discover Luau source and invoke configured
 
 Use V54 as a read-only heuristic review, not as a security certification. Treat critical/high findings as urgent investigation items; rotate any real credential that may have been committed. Treat remote entry points, HTTP requests, and DataStore calls as manual-review inventory rather than automatic proof of a vulnerability. Validate all client-supplied arguments and keep authoritative state changes on the server. Review external module provenance. Do not assume a clean scan proves safety: V54 is lexical, may miss indirect or obfuscated behavior, and may produce false positives. Never paste credentials into reports, prompts, or logs; V54 redacts matched credential-like values. V54 does not execute code, edit game source, contact Roblox services, launch Studio, or publish experiences.
 
+
 <!-- V55_STUDIO_AUTOMATED_TESTING -->
 ## V55 Studio automated testing guardrails
 
-Use the V55 TestService harness only in a disposable Studio development/test place. The plugin starts solo or multiplayer test sessions only after a developer explicitly selects a run. The server runner must exit if RunService:IsStudio() or TestService.Enabled is false; never run the test harness in a published experience. Review every test ModuleScript before loading it because tests execute project code. Keep production DataStores and external service side effects disabled or mocked.
-
-TestService reports must be read from the returned TestRunResult and each TestResult; do not parse a human summary string as the source of counts. Preserve opaque TestIds exactly for replay. Distinguish passed, failed, blocked, and incomplete; no matching tests, timed-out cases, missing TestIds, inconsistent counts, missing requested clients, and missing Output evidence must never become a pass. Skips are not passes unless the project explicitly permits them alongside at least one passing test.
-
-StudioTestService multiplayer simulation is limited to eight clients per session. Use the smallest number needed, wait for client-agent readiness, and assert server-side join/leave state. Client input is permitted only for the experience GUI through VirtualInput; never attempt to interact with CoreGui. A successful virtual click proves input injection, not the resulting gameplay behavior.
-
-Treat LogService history as bounded evidence that may omit remote client/server context. Preserve its availability and scope, and use the official V52 Studio MCP Output collection when context-specific logs are needed. Do not claim CI ran Roblox Studio: CI validates code, templates, and cumulative regressions, while real runtime evidence must come from an actual Studio session. V55 does not publish, save, or modify production places.
+- Use only Roblox's documented TestService, StudioTestService, and VirtualInput APIs. Check TestService.Enabled before registering or running tests; published live servers must remain inert.
+- ExecuteMultiplayerTestAsync is a Studio plugin operation. Keep AddPlayers and EndTest in the server test DataModel. Check CanLeaveTest before LeaveTest on a client.
+- Enforce the eight-client limit, wait for each client readiness signal, and correlate each report with the run ID and player identity. Missing client reports, NoTests, all-skipped suites, unknown statuses, or unobserved requested disconnects are never a pass.
+- Compare TestRunResult.Status with Enum.TestRunStatus.Pass; reconcile the summary counts with individual TestResult statuses. Preserve failed and timed-out test IDs and bounded failure details.
+- Keep client and server test responsibilities separate. Client suites may exercise UI or send test requests; server suites must inspect authoritative server-side state after client reports. Never treat client-supplied state as authoritative.
+- Inject VirtualInput only as part of an explicitly started Studio test with coordinates provided by the developer. Respect CoreGui protections and mark unavailable or rejected input as incomplete. A delivered click is not proof that the expected UI state changed.
+- Capture bounded Output evidence and apply only best-effort redaction. Do not place credentials, cookies, private user data, or secrets in test labels, failures, or logs.
+- Regression scaffolds generated from failures must remain skipped until a developer implements a deterministic reproduction and assertions. Never label a TODO scaffold as a passing regression test.
+- Test fixtures must not mutate production DataStores, publish places, or perform irreversible production actions. V55 does not save places or publish experiences.
+- CI may compile Luau and test the Python/evidence pipeline, but it cannot claim a Studio runtime test passed unless the corresponding Studio session actually ran and returned complete evidence.

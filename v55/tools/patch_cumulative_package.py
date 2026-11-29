@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Overlay V55 Studio testing onto the published cumulative V54 package."""
+"""Overlay V55 Studio testing tools onto the published cumulative V54 package."""
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
 from pathlib import Path
@@ -18,10 +19,17 @@ def patch(package_root: Path, source_root: Path) -> dict[str, int]:
         raise ValueError("A v55 directory already exists; refusing to overwrite it.")
     if (source / "v55/VERSION").read_text(encoding="utf-8").strip() != "55.0.0":
         raise ValueError("Source root must contain V55.0.0.")
-    shutil.copytree(source / "v55", root / "v55",
-        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "test-output", "reports"))
+
+    shutil.copytree(
+        source / "v55",
+        root / "v55",
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "reports", "test-output"),
+    )
     for name in ("README.md", "INDEX.md", "INDEX_V55.md", "RELEASE_NOTES_V55.md", "AGENTS.md"):
-        shutil.copy2(source / name, root / name)
+        source_file = source / name
+        if not source_file.is_file():
+            raise ValueError(f"Source root is missing required cumulative file: {name}")
+        shutil.copy2(source_file, root / name)
 
     skills = list((root / ".agents/skills").glob("*/SKILL.md"))
     if len(skills) != 304:
@@ -31,20 +39,25 @@ def patch(package_root: Path, source_root: Path) -> dict[str, int]:
         raise ValueError("Inherited skill registry is not complete at 304 skills.")
 
     required = (
-        "v55/VERSION", "v55/README.md", "v55/INDEX_V55.md",
-        "v55/tools/studio_test_framework.py",
+        "v55/VERSION",
+        "v55/README.md",
+        "v55/INDEX_V55.md",
+        "v55/tools/studio_test.py",
+        "v55/tools/build_plugin.py",
         "v55/tools/patch_cumulative_package.py",
         "v55/tools/audit_cumulative_package.py",
-        "v55/tests/test_studio_test_framework.py",
+        "v55/tests/test_studio_test.py",
+        "v55/tests/test_build_plugin.py",
         "v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md",
-        "v55/schemas/test-manifest.schema.json",
-        "v55/examples/test-manifest.example.json",
-        "v55/studio-plugin/RobloxCodexTestRunner.plugin.lua",
-        "v55/studio/scaffold/default.project.json",
-        "v55/studio/scaffold/src/ServerScriptService/RobloxCodexTests/RobloxCodexTestRunner.server.lua",
-        "v55/studio/scaffold/src/ServerScriptService/RobloxCodexTests/TestContext.lua",
-        "v55/studio/scaffold/src/ServerScriptService/RobloxCodexTests/Suites/SmokeTests.lua",
-        "v55/studio/scaffold/src/StarterPlayer/StarterPlayerScripts/RobloxCodexClientAgent.client.lua",
+        "v55/schemas/studio-test-config.schema.json",
+        "v55/examples/studio-test-config.example.json",
+        "v55/examples/StudioTestRunner.plugin.lua",
+        "v55/examples/project/src/ServerScriptService/RobloxCodexServerTestRunner.server.lua",
+        "v55/examples/project/src/StarterPlayer/StarterPlayerScripts/RobloxCodexClientTestRunner.client.lua",
+        "v55/examples/project/src/ReplicatedStorage/RobloxCodexTests/ServerTests.lua",
+        "v55/examples/project/src/ReplicatedStorage/RobloxCodexTests/ClientTests.lua",
+        "INDEX_V55.md",
+        "RELEASE_NOTES_V55.md",
     )
     missing = [name for name in required if not (root / name).is_file()]
     if missing:
@@ -54,7 +67,6 @@ def patch(package_root: Path, source_root: Path) -> dict[str, int]:
 
 
 def main() -> int:
-    import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-root", required=True, type=Path)
     parser.add_argument("--source-root", required=True, type=Path)
