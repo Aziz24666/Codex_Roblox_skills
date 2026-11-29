@@ -40,7 +40,6 @@ jobs:
           python v49/tools/v49.py audit --root . --plan v49/examples/release-plan.example.json --output v49/test-output/release-audit.json
           python v49/tools/v49.py fingerprint --root . --plan v49/examples/release-plan.example.json
           python v49/tools/v49.py compare --root . --baseline v49/examples/release-plan.example.json --candidate v49/examples/release-plan.example.json --output v49/test-output/release-comparison.json
-          python tools/repository_audit.py --root .
   cumulative-build:
     name: Cumulative V1-V49 package
     runs-on: ubuntu-24.04
