@@ -4,9 +4,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 EXPECTED_SKILLS = 304
+
+
+def folder_name_matches_metadata(folder_name: str, skill_name: str) -> bool:
+    """Accept canonical names and exact historical -vN folder aliases only."""
+    return folder_name == skill_name or re.fullmatch(re.escape(skill_name) + r"-v[1-9]\d*", folder_name) is not None
+
+
 REQUIRED = (
     "AGENTS.md", "README.md", "LICENSE", "INDEX.md", "tools/project.py", "tools/registry.py",
     "tools/repository_audit.py", "INDEX_V51.md", "RELEASE_NOTES_V51.md",
@@ -55,7 +63,7 @@ def audit(root: Path) -> list[str]:
                 issues.append(f"Malformed skill metadata: {path.relative_to(root).as_posix()}")
                 continue
             name = lines[1].split(":", 1)[1].strip().strip("'\"")
-            if name != path.parent.name:
+            if not folder_name_matches_metadata(path.parent.name, name):
                 issues.append(f"Skill folder/metadata mismatch: {path.relative_to(root).as_posix()}")
             if name in names:
                 issues.append(f"Duplicate installed skill name: {name}")

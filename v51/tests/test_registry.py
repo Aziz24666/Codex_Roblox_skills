@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import registry  # noqa: E402
+import audit_cumulative_package  # noqa: E402
 
 
 def skill(name: str, description: str | None = None) -> str:
@@ -102,6 +103,19 @@ class DiscoveryTests(RegistryFixture):
         result = registry.build_registry(self.root, expected_count=1)
         self.assertEqual(result["skill_count"], 0)
         self.assertTrue(any("conflicts" in issue for issue in result["issues"]))
+
+    def test_cumulative_audit_accepts_exact_release_suffix_alias(self):
+        self.assertTrue(audit_cumulative_package.folder_name_matches_metadata(
+            "roblox-accessibility-workflow-v36", "roblox-accessibility-workflow"
+        ))
+
+    def test_cumulative_audit_rejects_unrelated_or_zero_version_suffixes(self):
+        self.assertFalse(audit_cumulative_package.folder_name_matches_metadata(
+            "roblox-other-workflow", "roblox-accessibility-workflow"
+        ))
+        self.assertFalse(audit_cumulative_package.folder_name_matches_metadata(
+            "roblox-accessibility-workflow-v0", "roblox-accessibility-workflow"
+        ))
 
     def test_symlinked_skill_parent_directories_are_not_followed(self):
         source = self.root / "outside" / "roblox-outside-skill" / "SKILL.md"
