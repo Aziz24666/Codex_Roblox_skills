@@ -261,7 +261,7 @@ class StudioSourceRegressionTests(unittest.TestCase):
             "project/src/ServerScriptService/RobloxCodexServerTestRunner.server.lua"
         )
         self.assertIn('if action == "ready" then', source)
-        self.assertIn("readyPlayers[player.UserId] = true", source)
+        self.assertIn("readyPlayers[player] = true", source)
         self.assertIn("waitForReadyPlayers(initialClients", source)
         self.assertIn("waitForReadyPlayers(expectedClients", source)
         self.assertIn('bridge:FireAllClients("run", runId', source)
