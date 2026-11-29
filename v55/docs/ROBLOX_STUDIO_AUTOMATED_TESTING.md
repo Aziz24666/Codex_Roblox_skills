@@ -5,8 +5,8 @@ V55 adds a Studio-only automated test harness for real Roblox gameplay projects.
 ## Deliverables
 
 - Separate server and client TestService suites.
-- Client-ready handshake before test-start messages are sent.
-- Plugin-driven multiplayer tests with up to eight simulated clients, staggered late joins, and a requested-client leave check.
+- A server-enforced ready handshake: every initial client must be ready before late joiners are added, and every expected client (including late joiners) must be ready before test-start messages are sent.
+- Plugin-driven multiplayer tests with up to eight simulated clients, staggered late joins, and a leave check tied to the exact client selected for disconnection.
 - Optional client-side UI taps injected with VirtualInput, plus game-specific UI assertions.
 - RemoteEvent test patterns: client suites send test requests; the server suite runs after client reports and verifies server-authoritative state.
 - Bounded Studio Output capture from LogService.MessageOut, with basic redaction.
@@ -43,7 +43,7 @@ Edit src/ReplicatedStorage/RobloxCodexTests/ClientTests.lua for client-visible s
 
 Edit src/ReplicatedStorage/RobloxCodexTests/ServerTests.lua for server-authoritative state checks. It runs after client suites report, so use it to verify the actual result of client RemoteEvent interactions. For example, assert that a rejected client request did not change server-owned currency, inventory, rewards, or progression. Adapt the example to your own game schema; V55 does not guess remote names or state locations.
 
-The plugin can start 1–8 clients and add late joiners, with the total limited to eight. Its optional leave test asks one client to disconnect after reporting and marks the overall run incomplete unless that specific player's departure is observed.
+The plugin can start 1–8 clients and add late joiners, with the total limited to eight. The server waits for a ready acknowledgement from every connected client before dispatching the run. Its optional leave test targets one identified client after that client reports; the client retries until CanLeaveTest() returns true, and the server counts the leave only when PlayerRemoving identifies that same player. The run remains incomplete when the selected player does not depart.
 
 ## Results and report validation
 
@@ -59,7 +59,7 @@ V55 uses four distinct statuses:
 - **blocked**: a required suite could not run or setup was blocked.
 - **incomplete**: expected client evidence is missing, a requested leave was not observed, a result is unknown, or evidence is otherwise incomplete.
 
-A NoTests or all-skipped run is not a pass. The CLI cross-checks test counts against detailed test results before accepting a report as passed. The plugin captures at most 200 Output messages observed through LogService.MessageOut and redacts common token patterns only. Redaction is not a guarantee; never put credentials, cookies, personal information, or secrets in test names, assertion messages, errors, or Output. Review reports before sharing.
+A NoTests or all-skipped run is not a pass. The server and client runners require at least one passing test and zero failed/timed-out tests before classifying a suite as passed. The CLI cross-checks test counts against detailed test results before accepting a report as passed. The plugin captures at most 200 Output messages observed through LogService.MessageOut and redacts common token patterns only. Redaction is not a guarantee; never put credentials, cookies, personal information, or secrets in test names, assertion messages, errors, or Output. Review reports before sharing.
 
 ## Regression scaffolding
 
