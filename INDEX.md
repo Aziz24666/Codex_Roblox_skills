@@ -1,3 +1,3 @@
 # Current toolkit index
 
-The current cumulative release is **V44.0.0** with **280 native Codex skills**. See the V44 feature index for player-feedback study design, privacy-conscious collection, qualitative coding, small-cell suppression, and human-owned action traceability. All V1–V43 capabilities remain included.
+The current development release is **V46.0.0** with **288 native Codex skills**. See [INDEX_V46.md](INDEX_V46.md) and [the V46 feature index](v46/INDEX_V46.md) for procedural worlds, chunk streaming, device-aware world budgets, and reproducible generation QA. The V46 release workflow validates the cumulative package and archives before publication. All V1–V45 capabilities remain included.
