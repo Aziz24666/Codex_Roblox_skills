@@ -34,7 +34,7 @@ REQUIRED_MARKERS = {
         "TestService:RegisterSuite", "RunTestsAsync", "StudioTestService:EndTest",
         "OnServerEvent", "AddPlayers", 'action == "ready"',
         "readyPlayers[player.UserId] = true", "waitForReadyPlayers(expectedClients",
-        "player.UserId == leaveTargetUserId",
+        "player == leaveTargetPlayer",
     ),
     "StarterPlayer/StarterPlayerScripts/RobloxCodexClientTestRunner.client.lua": (
         "TestService:RegisterSuite", "RunTestsAsync", "FireServer", "CanLeaveTest",
@@ -301,6 +301,11 @@ def validate_report(value: object) -> dict[str, Any]:
     for field in ("leave_requested", "leave_observed"):
         if not isinstance(value.get(field), bool):
             raise StudioTestError(f"{field} must be a boolean.")
+    leave_target_observed = value.get("leave_target_observed", False)
+    if not isinstance(leave_target_observed, bool):
+        raise StudioTestError("leave_target_observed must be a boolean.")
+    if value["leave_observed"] != leave_target_observed:
+        raise StudioTestError("leave_observed must be backed by matching target-player departure evidence.")
     if value["leave_observed"] and not value["leave_requested"]:
         raise StudioTestError("leave_observed cannot be true when leave_requested is false.")
     expected = _valid_count(value.get("expected_clients"), "expected_clients")
