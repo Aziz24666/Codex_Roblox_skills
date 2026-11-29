@@ -503,3 +503,175 @@ def validate_capture(value: object) -> dict[str, Any]:
             raise PerformanceError(f"samples[{index}].clients must be an array.")
         seen_slots: set[str] = set()
         for ci, client in enumerate(clients):
+lowed_test_place_id"]),
+    ]
+    lines = ["-- Generated from .roblox-codex/performance.json by V56. Do not edit by hand.", "return {"]
+    for key, value in values:
+        literal = _lua_string(value) if isinstance(value, str) else ("true" if value is True else "false" if value is False else str(value))
+        lines.append(f"    {key} = {literal},")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def scaffold(project_root: Path, config: dict[str, Any], dry_run: bool = False) -> list[Path]:
+    root = project_root.expanduser().resolve()
+    source_root = validate_relative_path(config["source_root"], "source_root")
+    outputs: list[tuple[Path, Path]] = []
+    for destination, template_name in TEMPLATES.items():
+        relative = destination.replace("src/", source_root.rstrip("/") + "/", 1)
+        target = resolve_project_path(root, relative)
+        template = (template_root() / template_name).resolve()
+        try:
+            template.relative_to(template_root().resolve())
+        except ValueError as exc:
+            raise PerformanceError("Template path escaped the toolkit examples directory.") from exc
+        if target.exists() or target.is_symlink() or not template.is_file() or template.is_symlink():
+            raise PerformanceError(f"Unsafe, missing, or existing scaffold path: {target}")
+        outputs.append((target, template))
+    if dry_run:
+        return [target for target, _ in outputs]
+    written: list[Path] = []
+    try:
+        for target, template in outputs:
+            if template.name == "RobloxCodexPerformanceConfig.lua":
+                _atomic_write(target, render_lua_config(config))
+            else:
+                _atomic_write(target, template.read_bytes())
+            written.append(target)
+    except Exception:
+        for path in written:
+            path.unlink(missing_ok=True)
+        raise
+    return [target for target, _ in outputs]
+
+
+def _finite_metric(value: object, label: str, allow_none: bool = False) -> float | None:
+    if value is None and allow_none:
+        return None
+    return _number(value, label, 0, 1e9)
+
+
+def validate_capture(value: object) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise PerformanceError("Capture must be a JSON object.")
+    if value.get("schema_version") != 1 or value.get("toolkit_version") != VERSION:
+        raise PerformanceError(f"Capture must use schema_version 1 and toolkit_version {VERSION}.")
+    run = value.get("run")
+    if not isinstance(run, dict):
+        raise PerformanceError("Capture run metadata is missing.")
+    required_text = ("run_id", "project_name", "project_revision", "build_fingerprint", "scenario", "device_profile_id", "device_target", "capture_mode", "network_profile_id", "engine_version", "started_at")
+    for key in required_text:
+        if not isinstance(run.get(key), str) or not run[key].strip():
+            raise PerformanceError(f"Capture run.{key} must be a non-empty string.")
+    _int(run.get("repetition"), "run.repetition", 1, 1000)
+    _int(run.get("expected_clients"), "run.expected_clients", 1, 200)
+    _int(run.get("duration_seconds"), "run.duration_seconds", 30, 21600)
+    _int(run.get("sample_interval_seconds"), "run.sample_interval_seconds", 5, 120)
+    if run.get("device_target") not in ("desktop", "mobile", "tablet", "console", "unknown"):
+        raise PerformanceError("Capture run.device_target is unsupported.")
+    if run.get("capture_mode") not in ("real-hardware", "studio-device-emulator", "desktop-reference"):
+        raise PerformanceError("Capture run.capture_mode is unsupported.")
+    if not isinstance(run.get("allow_non_studio"), bool):
+        raise PerformanceError("Capture run.allow_non_studio must be boolean.")
+    place_id = _int(run.get("place_id"), "run.place_id", 0, 2**53 - 1)
+    allowed_place_id = _int(run.get("allowed_test_place_id"), "run.allowed_test_place_id", 0, 2**53 - 1)
+    if run["allow_non_studio"] and (place_id <= 0 or allowed_place_id <= 0 or place_id != allowed_place_id):
+        raise PerformanceError("Non-Studio capture must match the exact explicitly allowed test place ID.")
+    if not run["allow_non_studio"] and run["expected_clients"] > 8:
+        raise PerformanceError("Studio capture cannot expect more than eight clients.")
+    for key in ("network_latency_ms", "network_jitter_ms", "network_packet_loss_percent",
+                "network_inbound_latency_ms", "network_inbound_jitter_ms", "network_inbound_packet_loss_percent",
+                "network_outbound_latency_ms", "network_outbound_jitter_ms", "network_outbound_packet_loss_percent"):
+        _finite_metric(run.get(key), f"run.{key}")
+    if not isinstance(run.get("network_simulator_applied"), bool):
+        raise PerformanceError("run.network_simulator_applied must be a boolean attestation.")
+    samples = value.get("samples")
+    if not isinstance(samples, list) or not samples:
+        raise PerformanceError("Capture must contain at least one sample.")
+    last_sequence = 0
+    for index, sample in enumerate(samples):
+        if not isinstance(sample, dict) or sample.get("record_type") != "sample":
+            raise PerformanceError(f"samples[{index}] is not a sample record.")
+        if sample.get("run_id") != run["run_id"]:
+            raise PerformanceError(f"samples[{index}].run_id does not match run metadata.")
+        sequence = _int(sample.get("sequence"), f"samples[{index}].sequence", 1, 720)
+        if sequence <= last_sequence:
+            raise PerformanceError("Sample sequence values must be strictly increasing.")
+        last_sequence = sequence
+        elapsed = _finite_metric(sample.get("elapsed_seconds"), f"samples[{index}].elapsed_seconds")
+        if elapsed is not None and elapsed > run["duration_seconds"] + run.get("sample_interval_seconds", 120):
+            raise PerformanceError(f"samples[{index}].elapsed_seconds exceeds the benchmark duration.")
+        server = sample.get("server")
+        if not isinstance(server, dict):
+            raise PerformanceError(f"samples[{index}].server must be an object.")
+        _finite_metric(server.get("memory_mb"), f"samples[{index}].server.memory_mb", allow_none=True)
+        _finite_metric(server.get("heartbeat_work_ms"), f"samples[{index}].server.heartbeat_work_ms", allow_none=True)
+        _int(server.get("player_count"), f"samples[{index}].server.player_count", 0, 200)
+        frame = server.get("frame_time")
+        if not isinstance(frame, dict):
+            raise PerformanceError(f"samples[{index}].server.frame_time must be an object.")
+        for key in ("p50_ms", "p95_ms", "p99_ms", "max_ms", "over_16_7ms_pct", "over_33_3ms_pct"):
+            _finite_metric(frame.get(key), f"samples[{index}].server.frame_time.{key}")
+        clients = sample.get("clients")
+        if not isinstance(clients, list):
+            raise PerformanceError(f"samples[{index}].clients must be an array.")
+        seen_slots: set[str] = set()
+        for ci, client in enumerate(clients):
+
+            if not isinstance(client, dict) or not isinstance(client.get("client_slot"), str) or not client["client_slot"].strip():
+                raise PerformanceError(f"samples[{index}].clients[{ci}] needs a client_slot.")
+            if client["client_slot"] in seen_slots:
+                raise PerformanceError(f"samples[{index}] contains duplicate client slots.")
+            seen_slots.add(client["client_slot"])
+            if not isinstance(client.get("fresh"), bool):
+                raise PerformanceError(f"samples[{index}].clients[{ci}].fresh must be boolean.")
+            if client.get("fresh"):
+                _finite_metric(client.get("memory_mb"), f"samples[{index}].clients[{ci}].memory_mb", allow_none=True)
+                cframe = client.get("frame_time")
+                if not isinstance(cframe, dict):
+                    raise PerformanceError(f"samples[{index}].clients[{ci}].frame_time must be an object.")
+                for key in ("p50_ms", "p95_ms", "p99_ms", "max_ms", "over_16_7ms_pct", "over_33_3ms_pct",
+                            "render_cpu_p50_native", "render_cpu_p95_native", "render_gpu_p50_native", "render_gpu_p95_native"):
+                    _finite_metric(cframe.get(key), f"samples[{index}].clients[{ci}].frame_time.{key}", allow_none=True)
+                network = client.get("network")
+                if not isinstance(network, dict):
+                    raise PerformanceError(f"samples[{index}].clients[{ci}].network must be an object.")
+                for key in ("rtt_p50_ms", "rtt_p95_ms", "jitter_p95_ms"):
+                    _finite_metric(network.get(key), f"samples[{index}].clients[{ci}].network.{key}", allow_none=True)
+                sent = _int(network.get("probe_sent_count"), f"samples[{index}].clients[{ci}].network.probe_sent_count", 0, 1000000)
+                timed_out = _int(network.get("probe_timeout_count"), f"samples[{index}].clients[{ci}].network.probe_timeout_count", 0, 1000000)
+                if timed_out > sent:
+                    raise PerformanceError(f"samples[{index}].clients[{ci}] probe timeouts exceed sent probes.")
+                device = client.get("device")
+                if not isinstance(device, dict):
+                    raise PerformanceError(f"samples[{index}].clients[{ci}].device must be an object.")
+                for key in ("touch_enabled", "keyboard_enabled", "gamepad_enabled"):
+                    if not isinstance(device.get(key), bool):
+                        raise PerformanceError(f"samples[{index}].clients[{ci}].device.{key} must be boolean.")
+                for key in ("viewport_x", "viewport_y"):
+                    _finite_metric(device.get(key), f"samples[{index}].clients[{ci}].device.{key}")
+    summary = value.get("summary")
+    if not isinstance(summary, dict):
+        raise PerformanceError("Capture summary is required; a complete run_end record must be present.")
+    if not isinstance(summary.get("completed"), bool):
+        raise PerformanceError("Capture summary.completed must be boolean.")
+    summary_samples = _int(summary.get("sample_count"), "summary.sample_count", 0, 720)
+    if summary_samples != len(samples):
+        raise PerformanceError("Capture summary.sample_count does not match sample records.")
+    summary_expected = summary.get("expected_clients")
+    if summary_expected is not None:
+        summary_expected = _int(summary_expected, "summary.expected_clients", 1, 200)
+        if summary_expected != run["expected_clients"]:
+            raise PerformanceError("Capture summary.expected_clients does not match run metadata.")
+    summary_observed = summary.get("observed_clients")
+    if summary_observed is not None:
+        _int(summary_observed, "summary.observed_clients", 0, 200)
+    if summary.get("completed") is True and (summary_expected is None or summary_observed is None):
+        raise PerformanceError("A completed capture must include final expected and observed client counts.")
+    imported = value.get("import", {})
+    if not isinstance(imported, dict):
+        raise PerformanceError("Capture import metadata must be an object.")
+    for key in ("markers_seen", "malformed_markers"):
+        if key in imported:
+            _int(imported[key], f"import.{key}", 0, 1000000)
+    return value
