@@ -89,3 +89,9 @@ Use only Roblox Studio's official built-in MCP server. Start with `list_roblox_s
 ## V53 Luau engineering and build automation guardrails
 
 Use the V53 project-local pipeline to discover Luau source and invoke configured analyzer, linter, formatter, and Rojo tools. Keep toolkit and project roots distinct; reject absolute paths, parent traversal, and symlink traversal. Invoke tools as argument arrays with shell execution disabled and bounded timeouts. Missing tools, non-zero exits, timeouts, empty source sets, and missing build artifacts must never be marked passed. Formatting is check-only unless the user explicitly requests `format --apply`; do not overwrite existing build artifacts without an explicit overwrite flag. A Rojo build is packaging/serialization evidence, not a Studio playtest, gameplay proof, or production publish. Preserve command output and distinguish passed, failed, blocked, and timeout states.
+
+
+<!-- V54_SECURITY_AND_TRUST_BOUNDARY_AUDIT -->
+## V54 security and trust-boundary audit guardrails
+
+Use V54 as a read-only heuristic review, not as a security certification. Treat critical/high findings as urgent investigation items; rotate any real credential that may have been committed. Treat remote entry points, HTTP requests, and DataStore calls as manual-review inventory rather than automatic proof of a vulnerability. Validate all client-supplied arguments and keep authoritative state changes on the server. Review external module provenance. Do not assume a clean scan proves safety: V54 is lexical, may miss indirect or obfuscated behavior, and may produce false positives. Never paste credentials into reports, prompts, or logs; V54 redacts matched credential-like values. V54 does not execute code, edit game source, contact Roblox services, launch Studio, or publish experiences.

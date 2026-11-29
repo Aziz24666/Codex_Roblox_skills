@@ -1,9 +1,9 @@
 # Roblox Codex Game Studio Kit
 
-[![V53 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v53-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v53-quality.yml)
+[![V54 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v54-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v54-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current release: V53.0.0 — Luau Engineering and Build Automation.** The cumulative V1–V53 toolkit contains **304 native Codex skills**. V53 adds project-aware Luau analysis, lint, formatting checks, and Rojo build orchestration while preserving the prior Studio MCP workflow.
+**Current release: V54.0.0 — Roblox Security and Trust-Boundary Audit.** The cumulative V1–V54 toolkit contains **304 native Codex skills**. V54 adds a read-only heuristic Luau security review while preserving the V52 Studio MCP and V53 engineering workflows.
 
 ## What's new in V52
 
@@ -26,6 +26,21 @@ Enable **Assistant → … → Manage MCP Servers → Studio as MCP server** in 
     python v52/tools/studio_mcp.py probe
 
 Read [the complete V52 integration guide](v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
+
+## What's new in V54
+
+- Read-only Luau source scanning for credential-like literals, dynamic code loading, and literal numeric asset require() calls.
+- Manual-review inventory for server remote entry points, HTTP requests, DataStore operations, environment APIs, and client-local context.
+- Credential redaction, Lua comment/string masking, deterministic JSON reports, project-root path confinement, and bounded source-file sizes.
+- No source edits, code execution, network access, Studio control, or publishing.
+
+Quick start in a Roblox game project:
+
+    python v54/tools/security_audit.py --project-root . init
+    python v54/tools/security_audit.py --project-root . doctor --json
+    python v54/tools/security_audit.py --project-root . scan --json
+
+Read [the V54 security audit guide](v54/docs/ROBLOX_SECURITY_AUDIT.md). A clean heuristic scan is not a security certification; review all findings and test the actual experience.
 
 ## What's new in V53
 
@@ -93,10 +108,14 @@ For a separate game project:
 | V50 | 304 native Codex skills |
 | V51 | 304 native Codex skills |
 | V52 | 304 native Codex skills |
+| V53 | 304 native Codex skills |
+| V54 | 304 native Codex skills |
 
-Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`. These are retained historical labels for older cumulative audit scripts; V53.0.0 is the current release.
+Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`; `Current release: V53.0.0`; `Current release: V54.0.0`. These are retained historical labels for cumulative audit compatibility; V54.0.0 is the current release.
 
 ## Compatibility and limitations
+
+V54 preserves the full V1–V53 cumulative toolkit and all 304 existing native skills. Its heuristic scan does not certify an experience as secure and must be paired with human review and runtime testing.
 
 V52 preserves the full V1–V51 cumulative toolkit and all 304 existing native skills. It adds no duplicate skill-count padding. Roblox Studio MCP capabilities depend on the installed Studio build and the tools actually returned by `tools/list`. The V52 probe validates server initialization, essential tool availability, and Studio session discovery; it does not edit scripts or execute Luau.
 
