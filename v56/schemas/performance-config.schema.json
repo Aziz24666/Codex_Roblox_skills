@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v56/schemas/performance-config.schema.json",
+  "title": "Roblox Codex V56 Performance Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "version", "source_root", "project", "benchmark", "device_profile", "network_profile", "analysis"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "version": {"const": "56.0.0"},
+    "source_root": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?![A-Za-z]:).+$"},
+    "project": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "revision", "build_fingerprint"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1},
+        "build_fingerprint": {"type": "string", "minLength": 1}
+      }
+    },
+    "benchmark": {
+      "type": "object", "additionalProperties": false,
+      "required": ["run_id", "scenario", "repetition", "duration_seconds", "sample_interval_seconds", "warmup_seconds", "expected_clients", "allow_non_studio", "allowed_test_place_id"],
+      "properties": {
+        "run_id": {"type": "string", "minLength": 1},
+        "scenario": {"type": "string", "minLength": 1},
+        "repetition": {"type": "integer", "minimum": 1, "maximum": 1000},
+        "duration_seconds": {"type": "integer", "minimum": 30, "maximum": 21600},
+        "sample_interval_seconds": {"type": "integer", "minimum": 5, "maximum": 120},
+        "warmup_seconds": {"type": "integer", "minimum": 0, "maximum": 600},
+        "expected_clients": {"type": "integer", "minimum": 1, "maximum": 200},
+        "allow_non_studio": {"type": "boolean"},
+        "allowed_test_place_id": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      }
+    },
+    "device_profile": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "target", "capture_mode"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "target": {"enum": ["desktop", "mobile", "tablet", "console", "unknown"]},
+        "capture_mode": {"enum": ["real-hardware", "studio-device-emulator", "desktop-reference"]}
+      }
+    },
+    "network_profile": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "latency_ms", "jitter_ms", "packet_loss_percent", "inbound", "outbound", "simulator_applied"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "latency_ms": {"type": "number", "minimum": 0, "maximum": 5000},
+        "jitter_ms": {"type": "number", "minimum": 0, "maximum": 5000},
+        "packet_loss_percent": {"type": "number", "minimum": 0, "maximum": 100},
+        "inbound": {"$ref": "#/$defs/directionalNetwork"},
+        "outbound": {"$ref": "#/$defs/directionalNetwork"},
+        "simulator_applied": {"type": "boolean"}
+      }
+    },
+    "analysis": {
+      "type": "object", "additionalProperties": false,
+      "required": ["minimum_samples", "minimum_repetitions", "noise_floor_percent", "frame_time_regression_percent", "memory_regression_percent", "network_regression_percent"],
+      "properties": {
+        "minimum_samples": {"type": "integer", "minimum": 1, "maximum": 100},
+        "minimum_repetitions": {"type": "integer", "minimum": 1, "maximum": 100},
+        "noise_floor_percent": {"type": "number", "minimum": 0, "maximum": 1000},
+        "frame_time_regression_percent": {"type": "number", "minimum": 0, "maximum": 1000},
+        "memory_regression_percent": {"type": "number", "minimum": 0, "maximum": 1000},
+        "network_regression_percent": {"type": "number", "minimum": 0, "maximum": 1000}
+      }
+    }
+  },
+  "$defs": {
+    "directionalNetwork": {
+      "type": "object", "additionalProperties": false,
+      "required": ["latency_ms", "jitter_ms", "packet_loss_percent"],
+      "properties": {
+        "latency_ms": {"type": "number", "minimum": 0, "maximum": 5000},
+        "jitter_ms": {"type": "number", "minimum": 0, "maximum": 5000},
+        "packet_loss_percent": {"type": "number", "minimum": 0, "maximum": 100}
+      }
+    }
+  }
+}
