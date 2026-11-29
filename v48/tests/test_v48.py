@@ -68,6 +68,14 @@ class CommercePlanTests(unittest.TestCase):
         self.plan["products"][2]["marketplace_id"] = 987654321
         self.assertTrue(any("subscription must not define marketplace_id" in error for error in v48.validate_plan(self.plan)))
 
+    def test_rejects_subscription_without_subscription_id(self):
+        self.plan["products"][2].pop("subscription_id")
+        self.assertTrue(any("subscription_id must contain 3-100 characters" in error for error in v48.validate_plan(self.plan)))
+
+    def test_rejects_gamepass_without_marketplace_id(self):
+        self.plan["products"][0].pop("marketplace_id")
+        self.assertTrue(any("marketplace_id must be a positive integer for a game pass" in error for error in v48.validate_plan(self.plan)))
+
     def test_rejects_missing_benefit(self):
         self.plan["products"][0]["benefits"] = []
         self.assertTrue(any("benefits must contain" in error for error in v48.validate_plan(self.plan)))
