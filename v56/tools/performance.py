@@ -779,3 +779,85 @@ def compare_captures(baseline: list[dict[str, Any]], candidate: list[dict[str, A
     }
 
 
+def optimization_recommendations(metrics: dict[str, float | None], comparison: dict[str, Any] | None = None) -> list[dict[str, str]]:
+    """Generate deterministic, evidence-triggered investigation suggestions; never auto-edit game code."""
+    recommendations: list[dict[str, str]] = []
+    if comparison is not None:
+        metric_advice = {
+            "server_frame_p95_ms": ("Server simulation / scheduler", "Inspect server hot paths, physics load, and work performed per Heartbeat. Use MicroProfiler before changing algorithms."),
+            "client_frame_p95_ms": ("Client frame pacing", "Profile the affected device with MicroProfiler and inspect per-frame Lua work, rendering complexity, and streaming behavior."),
+            "client_render_cpu_p95_native": ("Client render CPU", "Compare the same engine-native Stats.RenderCPUFrameTime values, then use a MicroProfiler trace to identify expensive render-thread tasks."),
+            "client_render_gpu_p95_native": ("Client render GPU", "Compare the same engine-native Stats.RenderGPUFrameTime values and inspect GPU-bound effects, materials, shadows, draw calls, and the MicroProfiler timeline."),
+            "server_frame_over_33_3ms_percent": ("Server frame spikes", "Reproduce the same scenario and profile expensive server tasks, physics, and replication bursts."),
+            "client_frame_over_33_3ms_percent": ("Client frame spikes", "Capture a device MicroProfiler trace around the spike and inspect draw calls, effects, UI, and per-frame scripts."),
+            "server_memory_peak_mb": ("Server memory", "Compare Developer Console memory categories and inspect retained Instances, caches, and long-lived tables."),
+            "client_memory_peak_mb": ("Client memory", "Compare client memory categories on the target hardware and inspect textures, meshes, UI assets, and retained Instances."),
+            "server_heartbeat_work_p95_ms": ("Server scheduler work", "Inspect server scheduler / Heartbeat work and move non-urgent work out of per-frame callbacks."),
+            "ping_rtt_p95_ms": ("Round-trip latency", "Check the same inbound and outbound network profile, reduce unnecessary request/response round trips, and verify server acknowledgement paths."),
+            "ping_timeout_rate_percent": ("Performance probe timeouts", "Investigate missed diagnostic ping responses and server/client stalls. This is not a packet-loss measurement."),
+        }
+        for key, result in comparison.get("metrics", {}).items():
+            if result.get("status") == "regression" and key in metric_advice:
+                title, action = metric_advice[key]
+                recommendations.append({"priority": "high", "area": title, "suggestion": action, "trigger": f"Matched baseline/candidate comparison marked {key} as a regression."})
+        if comparison.get("status") == "mixed":
+            recommendations.append({"priority": "medium", "area": "Trade-off review", "suggestion": "Review the regressing and improving metrics together; do not accept a change based on one headline number when another important area regressed.", "trigger": "The paired comparison contains both improvements and regressions."})
+        return recommendations
+
+    def add(priority: str, area: str, suggestion: str, key: str, threshold: float) -> None:
+        value = metrics.get(key)
+        if value is not None and value >= threshold:
+            recommendations.append({"priority": priority, "area": area, "suggestion": suggestion, "trigger": f"{key} was {value:.2f}, at or above the {threshold:.2f} investigation threshold."})
+
+    add("high", "Client frame pacing", "Capture a MicroProfiler trace on the target device. Inspect per-frame Lua work, render complexity, UI, particles, and streaming before optimizing.", "client_frame_p95_ms", 33.3)
+    add("medium", "Client frame pacing", "Review the 16.7 ms frame budget and look for repeated work on RenderStepped / PreRender; confirm on a physical target device.", "client_frame_p95_ms", 16.7)
+    add("high", "Server frame pacing", "Profile server Heartbeat work, physics, replication, and expensive loops in the same workload scenario.", "server_frame_p95_ms", 33.3)
+    add("medium", "Server scheduler work", "Inspect scheduler work and expensive server callbacks; move non-urgent tasks out of per-frame paths where safe.", "server_heartbeat_work_p95_ms", 16.7)
+    add("medium", "Long-session server memory", "Compare Developer Console memory categories and inspect retained Instances, caches, event connections, and tables; repeat after a controlled cleanup cycle.", "server_memory_growth_percent", 10.0)
+    add("medium", "Long-session client memory", "Check client memory categories and asset/Instance lifetimes on the same device; confirm that memory stabilizes after repeated gameplay loops.", "client_memory_growth_percent", 10.0)
+    add("medium", "Probe response timeouts", "Investigate delayed or missing diagnostic ping responses and correlate them with server/client stalls. Do not interpret this rate as packet loss.", "ping_timeout_rate_percent", 1.0)
+    return recommendations
+
+
+def import_output_file(input_path: Path) -> dict[str, Any]:
+    if input_path.is_symlink() or not input_path.is_file() or input_path.stat().st_size > MAX_OUTPUT_BYTES:
+        raise PerformanceError(f"Output log is missing, unsafe, or exceeds {MAX_OUTPUT_BYTES} bytes: {input_path}")
+    try:
+        return import_output_text(input_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError) as exc:
+        raise PerformanceError(f"Could not read Studio Output capture: {exc}") from exc
+
+
+def _print_json(value: Any) -> None:
+    print(json.dumps(value, indent=2, sort_keys=True))
+
+
+def _project_file(root: Path, value: str, label: str) -> Path:
+    return resolve_project_path(root, value)
+
+
+def command_init(args: argparse.Namespace) -> int:
+    _, path, exists = load_config(args.project_root)
+    if exists:
+        raise PerformanceError(f"Config already exists; refusing to overwrite: {path}")
+    write_json_new(path, default_config())
+    print(f"Created {path}. Set the run ID, revision, build fingerprint, device, network and repetition before capture.")
+    return 0
+
+
+def command_scaffold(args: argparse.Namespace) -> int:
+    config, _, _ = load_config(args.project_root)
+    paths = scaffold(args.project_root, config, dry_run=args.dry_run)
+    for path in paths:
+        print(("WOULD CREATE " if args.dry_run else "CREATED ") + str(path))
+    print("No existing files were overwritten.")
+    return 0
+
+
+def command_render_config(args: argparse.Namespace) -> int:
+    config, _, exists = load_config(args.project_root)
+    if not exists:
+        raise PerformanceError("Run init before rendering the Studio ModuleScript.")
+    target = resolve_project_path(args.project_root, f"{config['source_root'].rstrip('/')}/ReplicatedStorage/RobloxCodexPerformanceConfig.lua")
+    if not target.is_file() or target.is_symlink():
+        raise PerformanceError(f"Performance ModuleScript is mi
