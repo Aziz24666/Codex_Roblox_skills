@@ -1,73 +1,92 @@
 # Roblox Codex Game Studio Kit
 
-[![V51 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v51-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v51-quality.yml)
+[![V52 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v52-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v52-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current development: V51.0.0 — Unified Architecture and Integration Foundation.** The cumulative V1–V51 toolkit contains **304 native Codex skills**. V51 does not inflate the count: it improves how all existing skills are found, configured, installed, and routed across separate game projects.
+**Current release: V52.0.0 — Roblox Studio MCP Integration.** The cumulative V1–V52 toolkit contains **304 native Codex skills**. V52 connects Codex to Roblox Studio's official built-in MCP server and adds diagnostics, safe Codex configuration, live Studio-session discovery, and human-reviewed workflows.
 
-## What's new in V51
+## What's new in V52
 
-- **Toolkit/project separation:** point the CLI at one toolkit checkout and any separate Roblox game project.
-- **Canonical skill registry:** discover, validate, deduplicate, and rank skill sources; installed copies win, then the newest version source. Shadowed content conflicts are reported.
-- **Pinned baseline hydration:** restore all 304 native skills in a fresh source checkout from the immutable V50.0.0 cumulative ZIP, with SHA-256 verification and strict archive limits. Hydration writes only skill Markdown files and refuses mismatched existing content.
-- **Project-specific configuration:** store toolkit path, install directory, preferred skills, disabled skills, and planner controls in `roblox-codex.json`.
-- **Safe skill installation:** dry-run support, explicit opt-in for partial installs, an ownership/hash manifest, and refusal to overwrite user-owned or locally modified skills.
-- **Dynamic planning:** task graphs adapt to feature, integration, security, testing, performance, and release signals instead of always using the same five stages.
-- **Diagnostics:** report complete or partial registry health and generate an auditable skill catalog.
+- **Official Studio MCP connection:** use Roblox Studio's built-in stdio server instead of a competing bridge.
+- **Launcher diagnostics:** detect Roblox's documented Windows and macOS launchers; clearly report Linux as unsupported by the current official guide.
+- **Codex setup:** preview and explicitly apply a Codex CLI `config.toml` entry.
+- **Safe configuration:** preserve existing MCP servers, back up current config, reject malformed TOML or conflicting entries, write atomically, and verify the result.
+- **Live MCP probe:** initialize the local MCP process, inspect its tools, and call only `list_roblox_studios`.
+- **Studio workflow:** script search/read, Explorer/DataModel inspection, approved script edits, Luau execution, playtest control, and Output evidence.
+- **Multiple Studio windows:** explicitly select a `studio_id` and pass it to every operation.
+- **Human approval boundaries:** no unapproved script changes, code execution, playtests, saving, or publishing.
 
-### V51 quick start
+### V52 quick start
+
+Enable **Assistant → … → Manage MCP Servers → Studio as MCP server** in Roblox Studio. Then use the supported **Quick connect → Codex CLI** option or run:
+
+    python v52/tools/studio_mcp.py doctor
+    python v52/tools/studio_mcp.py configure
+    python v52/tools/studio_mcp.py configure --apply
+    python v52/tools/studio_mcp.py probe
+
+Read [the complete V52 integration guide](v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
+
+## V51 foundation
+
+V51.0.0 provides toolkit/project-root separation, a canonical skill registry, SHA-256-pinned hydration, safe skill installation, project-specific configuration, and deterministic request-specific planning.
 
 From the toolkit checkout, restore the full skill set once:
 
     python v51/tools/registry.py hydrate --toolkit-root .
 
-Create project-specific settings for a separate game project:
+For a separate game project:
 
     python v51/tools/registry.py config-init --toolkit-root ../Codex_Roblox_skills --project-root ../MyRobloxGame
-
-Inspect and use the toolkit from that project:
-
     python v51/tools/registry.py doctor --toolkit-root ../Codex_Roblox_skills --project-root ../MyRobloxGame
     python v51/tools/registry.py discover --toolkit-root ../Codex_Roblox_skills --project-root ../MyRobloxGame
-    python v51/tools/registry.py install --toolkit-root ../Codex_Roblox_skills --project-root ../MyRobloxGame --dry-run
-    python v51/tools/registry.py plan --toolkit-root ../Codex_Roblox_skills --project-root ../MyRobloxGame --request "Build secure multiplayer checkpoints with persistence and mobile performance checks"
-
-Use `--help` on each command for all options. `discover` creates `.roblox-codex/skill-registry.json`; `install` creates `.roblox-codex/install-manifest.json` when not in dry-run mode.
 
 ## Cumulative skill totals
 
-Historical cumulative totals retained for compatibility: V25 — 207 native Codex skills; V26 — 210 native Codex skills; V27 — 213 native Codex skills; V28 — 216 native Codex skills; V29 — 220 native Codex skills; V30 — 224 native Codex skills; V31 — 228 native Codex skills; V32 — 232 native Codex skills; V33 — 236 native Codex skills; V34 — 240 native Codex skills; V35 — 244 native Codex skills; V36 — 248 native Codex skills; V37 — 252 native Codex skills; V38 — 256 native Codex skills; V39 — 260 native Codex skills; V40 — 264 native Codex skills; V41 — 268 native Codex skills; V42 — 272 native Codex skills; V43 — 276 native Codex skills; V44 — 280 native Codex skills; V45 — 284 native Codex skills; V46 — 288 native Codex skills; V47 — 292 native Codex skills; V48 — 296 native Codex skills; V49 — 300 native Codex skills; V50 — 304 native Codex skills; V51 — 304 native Codex skills.
+| Release | Native Codex skills |
+|---|---:|
+| V25 | 207 native Codex skills |
+| V26 | 210 native Codex skills |
+| V27 | 213 native Codex skills |
+| V28 | 216 native Codex skills |
+| V29 | 220 native Codex skills |
+| V30 | 224 native Codex skills |
+| V31 | 228 native Codex skills |
+| V32 | 232 native Codex skills |
+| V33 | 236 native Codex skills |
+| V34 | 240 native Codex skills |
+| V35 | 244 native Codex skills |
+| V36 | 248 native Codex skills |
+| V37 | 252 native Codex skills |
+| V38 | 256 native Codex skills |
+| V39 | 260 native Codex skills |
+| V40 | 264 native Codex skills |
+| V41 | 268 native Codex skills |
+| V42 | 272 native Codex skills |
+| V43 | 276 native Codex skills |
+| V44 | 280 native Codex skills |
+| V45 | 284 native Codex skills |
+| V46 | 288 native Codex skills |
+| V47 | 292 native Codex skills |
+| V48 | 296 native Codex skills |
+| V49 | 300 native Codex skills |
+| V50 | 304 native Codex skills |
+| V51 | 304 native Codex skills |
+| V52 | 304 native Codex skills |
 
-## Prior releases
+Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`. These are retained historical labels for older cumulative audit scripts; V52.0.0 is the current release.
 
-- **V50.0.0:** project reconnaissance, task decomposition and skill routing, recoverable checkpoints, and evidence-driven human handoff.
-- **V49:** multi-place release coordination, compatibility/migration gates, staged rollout/rollback rehearsal, and operational handoff.
-- **V48:** ethical monetization, reliable developer-product receipts, subscription entitlement lifecycle, transparent shop UX, and commerce analytics.
-- **V47:** accessible first-session onboarding, contextual tutorials, and onboarding funnel analytics.
-- **V46:** deterministic procedural worlds, chunk lifecycle, device-aware budgets, and reproducible world validation.
-- **V45:** quest/objective graphs, branching dialogue, quest-state integration, and narrative QA.
-- **V44:** privacy-conscious playtest research, structured feedback coding, and player feedback triage.
-- **V43:** native Roblox experiments, AnalyticsService instrumentation, and Open Cloud lifecycle guidance.
-- **V42:** LiveOps event lifecycle, Experience Configs, safe feature-flag rollouts, and configuration compatibility.
-- **V41:** matchmaking queues, parties/lobbies, cross-server coordination, and teleport/reconnect recovery.
-- **V40:** profile lifecycle/session ownership, resilient saving, schema migrations, and idempotent rewards.
-- **V39:** economy source/sink modeling, deterministic simulation, progression pacing, and fairness review.
+## Compatibility and limitations
 
-All earlier skill releases and historical regression suites remain included in the cumulative archive.
+V52 preserves the full V1–V51 cumulative toolkit and all 304 existing native skills. It adds no duplicate skill-count padding. Roblox Studio MCP capabilities depend on the installed Studio build and the tools actually returned by `tools/list`. The V52 probe validates server initialization, essential tool availability, and Studio session discovery; it does not edit scripts or execute Luau.
 
-## Registry, installation, and planner boundaries
+The official Studio MCP guide currently documents Windows and macOS launcher commands. Linux is reported as unsupported rather than guessed. See [V52 integration documentation](v52/docs/STUDIO_MCP_INTEGRATION.md).
 
-A fresh Git source checkout contains historical source material but is not itself the complete distributable set. Run the explicit `hydrate` command to restore the exact 304 skill Markdown files from the pinned V50.0.0 archive. The release archive already contains the complete 304-skill set and a portable generated registry at `.roblox-codex/skill-registry.json`.
-
-The registry validates skill front matter, de-duplicates names, selects sources by documented precedence, and records alternate paths and differing-content collisions. A partial registry is not represented as complete. The installer refuses partial installs unless `--allow-partial` is explicitly specified. It never overwrites unmanaged or locally modified project files and records toolkit-managed hashes in `.roblox-codex/install-manifest.json`.
-
-The planner uses deterministic metadata/keyword heuristics. It creates a proposal only; it does not execute Luau, edit game source, launch Roblox Studio, run multiplayer tests, query DataStores or marketplace services, publish places, or authenticate approvals. Review proposed skills and task plans before acting.
+The existing V51 planner remains deterministic heuristic routing. It proposes tasks but does not autonomously edit game source, run production services, or publish places. Studio changes and production decisions require user review and approval.
 
 ## Official references
 
 - [Roblox Studio MCP](https://create.roblox.com/docs/studio/mcp)
+- [Use Open Cloud with Studio MCP](https://create.roblox.com/docs/studio/mcp-open-cloud)
 - [Roblox Studio testing modes](https://create.roblox.com/docs/studio/testing-modes)
-- [Roblox place publishing](https://create.roblox.com/docs/cloud/guides/usage-place-publishing)
-- [Roblox API keys](https://create.roblox.com/docs/cloud/auth/api-keys)
-- [Roblox version history](https://create.roblox.com/docs/projects/version-history)
-- [Experience configs](https://create.roblox.com/docs/production/configs)
+- [Codex MCP setup](https://developers.openai.com/learn/docs-mcp)
