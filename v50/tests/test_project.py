@@ -200,7 +200,7 @@ class CheckpointTests(ProjectFixture):
                 self._advance_to(dependency)
         self._completed.add(task_id)
         self.evidence(task_id + ".evidence.json")
-        project.record_checkpoint(self.root, self.plan, "reports/journal.json", task_id, "in_progress", "Starting task.")
+        project.record_checkpoint(self.root, self.plan, "reports/journal.json", task_id, "in_progress", "Starting task.", [])
         project.record_checkpoint(
             self.root, self.plan, "reports/journal.json", task_id, "completed",
             "Task verified.", [task_id + ".evidence.json"],
@@ -259,6 +259,7 @@ class CheckpointTests(ProjectFixture):
         self.assertEqual("in_progress", result["event"]["status"])
 
     def test_evidence_path_must_exist_under_project(self):
+        project.record_checkpoint(self.root, self.plan, "journal.json", "reconnaissance", "in_progress", "Start", [])
         with self.assertRaisesRegex(ValueError, "Unsafe relative path"):
             project.record_checkpoint(self.root, self.plan, "journal.json", "reconnaissance", "completed", "", ["../secret.txt"])
 

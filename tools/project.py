@@ -610,7 +610,7 @@ def record_checkpoint(root: Path, plan: dict[str, Any], journal_path: str, task_
     previous_status = latest.get(task_id, {}).get("status", "planned")
     transitions = {
         "planned": {"in_progress", "blocked", "skipped"},
-        "in_progress": {"completed", "blocked", "pending"},
+        "in_progress": {"in_progress", "completed", "blocked", "pending"},
         "blocked": {"in_progress", "pending"},
         "pending": {"in_progress", "blocked"},
         "completed": set(), "skipped": set(),
