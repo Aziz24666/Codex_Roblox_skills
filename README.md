@@ -94,7 +94,7 @@ For a separate game project:
 | V51 | 304 native Codex skills |
 | V52 | 304 native Codex skills |
 
-Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`. These are retained historical labels for older cumulative audit scripts; V52.0.0 is the current release.
+Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`. These are retained historical labels for older cumulative audit scripts; V53.0.0 is the current release.
 
 ## Compatibility and limitations
 
