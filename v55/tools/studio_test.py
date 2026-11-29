@@ -271,14 +271,15 @@ def _validate_test_group(group: object, label: str) -> dict[str, Any]:
         observed[test_status] += 1
     if counts["total"] != len(tests):
         raise StudioTestError(f"{label}.total must match the number of detailed test results.")
+    if status == "passed" and observed["Unknown"] != 0:
+        raise StudioTestError(f"{label} cannot be passed while one or more test results are unknown.")
     if status in ("passed", "failed"):
         if observed["Pass"] != counts["passed"] or observed["Fail"] + observed["TimedOut"] != counts["failed"] or observed["Skipped"] != counts["skipped"]:
             raise StudioTestError(f"{label} summary counts do not match its detailed test results.")
     if status == "passed" and (
         counts["total"] == 0 or counts["failed"] != 0 or counts["passed"] == 0
-        or observed["Unknown"] != 0
     ):
-        raise StudioTestError(f"{label} cannot be passed without at least one passing test, complete known results, and zero failures.")
+        raise StudioTestError(f"{label} cannot be passed without at least one passing test and zero failures.")
     if status == "failed" and counts["failed"] == 0:
         raise StudioTestError(f"{label} cannot be failed without a failed or timed-out test.")
     return group

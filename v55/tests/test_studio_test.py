@@ -105,8 +105,8 @@ class ReportTests(unittest.TestCase):
             "status": "passed",
             "expected_clients": 2,
             "received_client_reports": 2,
-            "server": group,
-            "clients": [dict(group), dict(group)],
+            "server": json.loads(json.dumps(group)),
+            "clients": [json.loads(json.dumps(group)), json.loads(json.dumps(group))],
             "leave_requested": False,
             "leave_observed": False,
         }
