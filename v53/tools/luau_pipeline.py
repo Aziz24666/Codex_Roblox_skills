@@ -63,6 +63,8 @@ def project_path(root: Path, value: str) -> Path:
 def validate(data):
     if not isinstance(data, dict) or data.get("schema_version") != 1:
         raise PipelineError("Config must be a JSON object with schema_version 1.")
+    if data.get("version") != VERSION:
+        raise PipelineError(f"Config version must be {VERSION}.")
     for key in ("source_paths", "exclude_paths"):
         value = data.get(key)
         if not isinstance(value, list) or any(not isinstance(x, str) or not x.strip() for x in value):
