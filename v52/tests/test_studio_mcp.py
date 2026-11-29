@@ -53,7 +53,7 @@ class LauncherTests(unittest.TestCase):
 
     def test_macos_path_is_official_and_linux_is_not_guessed(self):
         mac = studio_mcp.detect_launcher("macos")
-        self.assertEqual(str(mac.path), "/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP")
+        self.assertEqual(mac.path.as_posix(), "/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP")
         self.assertTrue(mac.supported)
         linux = studio_mcp.detect_launcher("linux")
         self.assertFalse(linux.supported)
