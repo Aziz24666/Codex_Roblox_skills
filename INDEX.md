@@ -1,7 +1,7 @@
-# Current toolkit index — V55.0.0
+# Current toolkit index — V56.0.0
 
-**V55.0.0 — Roblox Studio Automated Testing Framework** is the current development milestone. See [INDEX_V55.md](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/INDEX_V55.md), [the V55 feature index](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v55/INDEX_V55.md), and [the automated testing guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md).
+**V56.0.0 — Advanced Performance and Device Engineering** is the current development milestone. See [the V56 feature index](INDEX_V56.md), [V56 release notes](RELEASE_NOTES_V56.md), and the complete [V56 source bundle](V56-SOURCE-BUNDLE.tar.gz).
 
-V55 adds a Studio-only workflow built on Roblox TestService, StudioTestService, and VirtualInput: server/client suites, multiplayer simulation up to eight clients, late joins, observed client disconnects, optional UI input, Studio Output capture, report validation, and skipped regression scaffolding. It preserves V1–V54 and all 304 native Codex skills.
+V56 adds repeatable client/server performance capture, explicit device/OS/input and network/load metadata, capture validation, noise-aware baseline comparisons, and metric-specific diagnostic next steps. It preserves V1–V55 and all 304 native Codex skills. It does not apply network simulation or claim physical-device verification from CI. Unpack the source bundle with `tar -xzf V56-SOURCE-BUNDLE.tar.gz -C .` to inspect and run the V56 source, schemas, examples and tests.
 
-V54.0.0 — Roblox Security and Trust-Boundary Audit remains available as a read-only heuristic source review. V53.0.0 provides Luau analysis, lint, formatting, and Rojo build orchestration. V52.0.0 provides official Studio MCP inspection and controlled Studio actions. A source scan or successful Rojo build does not replace runtime testing.
+V55.0.0 — Roblox Studio Automated Testing Framework remains available for Studio TestService/multiplayer validation. V54.0.0 — Roblox Security and Trust-Boundary Audit remains a read-only heuristic source review. V53.0.0 provides Luau engineering and build automation. V52.0.0 provides official Studio MCP integration. The roadmap verification ledger remains authoritative; adjacent capabilities do not automatically complete a milestone.
