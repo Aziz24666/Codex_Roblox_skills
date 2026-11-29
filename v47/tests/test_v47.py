@@ -79,7 +79,7 @@ class OnboardingPlanTests(unittest.TestCase):
         self.assertTrue(any("unsupported input" in item for item in v47.validate_plan(self.plan)))
 
     def test_rejects_duplicate_supported_inputs(self):
-        self.plan["supported_inputs"].append("touch")
+        self.plan["supported_inputs"][1] = "touch"
         self.assertTrue(any("Duplicate supported input" in item for item in v47.validate_plan(self.plan)))
 
     def test_rejects_missing_device_test(self):
