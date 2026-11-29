@@ -675,3 +675,227 @@ def validate_capture(value: object) -> dict[str, Any]:
         if key in imported:
             _int(imported[key], f"import.{key}", 0, 1000000)
     return value
+mples", [])) < minimum_samples:
+        issues.append(f"Only {len(capture.get('samples', []))} samples were captured; at least {minimum_samples} are required.")
+    summary = capture.get("summary", {})
+    if summary.get("sample_count") != len(capture.get("samples", [])):
+        issues.append("run_end sample_count does not match the captured sample records.")
+    imported = capture.get("import", {})
+    if imported.get("malformed_markers", 0):
+        issues.append(f"{imported['malformed_markers']} performance marker(s) could not be parsed.")
+    run = capture["run"]
+    if (any(run.get(key, "").lower().startswith(("set-before", "replace", "todo")) for key in ("build_fingerprint", "run_id", "project_revision"))
+            or run.get("project_revision", "").lower() in ("working-tree", "unknown", "unspecified")):
+        issues.append("Run metadata still contains a placeholder project revision, run ID, or build fingerprint.")
+    constrained_network = any(run.get(k, 0) > 0 for k in (
+        "network_latency_ms", "network_jitter_ms", "network_packet_loss_percent",
+        "network_inbound_latency_ms", "network_inbound_jitter_ms", "network_inbound_packet_loss_percent",
+        "network_outbound_latency_ms", "network_outbound_jitter_ms", "network_outbound_packet_loss_percent",
+    ))
+    if constrained_network and run.get("network_simulator_applied") is not True:
+        issues.append("A constrained network profile was declared but its application was not attested.")
+    expected = run.get("expected_clients", 1)
+    observed_slots = {client.get("client_slot") for sample in capture.get("samples", []) for client in sample.get("clients", []) if client.get("fresh") is True}
+    if len(observed_slots) < expected:
+        issues.append(f"Only {len(observed_slots)} distinct client slot(s) supplied fresh samples; {expected} were expected.")
+    if any(not client.get("fresh", False) for sample in capture.get("samples", []) for client in sample.get("clients", [])):
+        issues.append("One or more client sample windows were stale or missing.")
+    first_slots = {client.get("client_slot") for client in capture.get("samples", [{}])[0].get("clients", []) if client.get("fresh") is True}
+    if len(first_slots) < expected:
+        issues.append(f"The first sample window had only {len(first_slots)} fresh client slot(s); {expected} were expected before timing began.")
+    if first_slots and len(first_slots) != expected:
+        issues.append(f"The first sample contained {len(first_slots)} client slots but exactly {expected} were configured.")
+    for index, sample in enumerate(capture.get("samples", []), start=1):
+        slots = {client.get("client_slot") for client in sample.get("clients", []) if client.get("fresh") is True}
+        if slots != first_slots:
+            issues.append(f"Client cohort changed or was incomplete in sample window {index}.")
+            break
+        if sample.get("server", {}).get("player_count") != expected:
+            issues.append(f"Player count differed from the configured cohort in sample window {index}.")
+            break
+    summary_observed = summary.get("observed_clients")
+    if summary_observed != expected:
+        issues.append("The final observed player count did not match the configured cohort.")
+    if summary.get("expected_clients") != expected:
+        issues.append("The run_end expected client count did not match run metadata.")
+    return {"status": "complete" if not issues else "incomplete", "issues": issues, "sample_count": len(capture.get("samples", [])), "observed_client_slots": sorted(observed_slots)}
+
+
+def _percentile(values: list[float], percentile: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    if len(ordered) == 1:
+        return ordered[0]
+    rank = (len(ordered) - 1) * percentile
+    lower = int(math.floor(rank))
+    upper = int(math.ceil(rank))
+    fraction = rank - lower
+    return ordered[lower] * (1 - fraction) + ordered[upper] * fraction
+
+
+def session_metrics(capture: dict[str, Any]) -> dict[str, float | None]:
+    server_frames: list[float] = []
+    server_memory: list[float] = []
+    server_heartbeat_work: list[float] = []
+    client_frames: list[float] = []
+    client_memory: list[float] = []
+    client_memory_by_window: list[float] = []
+    rtts: list[float] = []
+    latest_network_by_slot: dict[str, dict[str, Any]] = {}
+    for sample in capture["samples"]:
+        server = sample["server"]
+        frame = server["frame_time"]
+        server_frames.append(float(frame["p95_ms"]))
+        if server.get("memory_mb") is not None:
+            server_memory.append(float(server["memory_mb"]))
+        if server.get("heartbeat_work_ms") is not None:
+            server_heartbeat_work.append(float(server["heartbeat_work_ms"]))
+        sample_client_memory: list[float] = []
+        for client in sample.get("clients", []):
+            if client.get("fresh") is not True:
+                continue
+            cframe = client["frame_time"]
+            client_frames.append(float(cframe["p95_ms"]))
+            if client.get("memory_mb") is not None:
+                client_memory.append(float(client["memory_mb"]))
+                sample_client_memory.append(float(client["memory_mb"]))
+            network = client["network"]
+            if network.get("rtt_p95_ms") is not None:
+                rtts.append(float(network["rtt_p95_ms"]))
+            latest_network_by_slot[client["client_slot"]] = network
+        if sample_client_memory:
+            client_memory_by_window.append(statistics.median(sample_client_memory))
+    sent_count = sum(float(item.get("probe_sent_count") or 0) for item in latest_network_by_slot.values())
+    timeout_count = sum(float(item.get("probe_timeout_count") or 0) for item in latest_network_by_slot.values())
+    def growth(values: list[float]) -> float | None:
+        if len(values) < 4:
+            return None
+        width = max(1, len(values) // 4)
+        early = statistics.median(values[:width])
+        late = statistics.median(values[-width:])
+        return ((late - early) / early * 100.0) if early > 0 else None
+
+    return {
+        "server_frame_p95_ms": _percentile(server_frames, 0.95),
+        "client_frame_p95_ms": _percentile(client_frames, 0.95),
+        "client_render_cpu_p95_native": _percentile([float(c["frame_time"]["render_cpu_p95_native"]) for s in capture["samples"] for c in s.get("clients", []) if c.get("fresh") is True and c["frame_time"].get("render_cpu_p95_native") is not None], 0.95),
+        "client_render_gpu_p95_native": _percentile([float(c["frame_time"]["render_gpu_p95_native"]) for s in capture["samples"] for c in s.get("clients", []) if c.get("fresh") is True and c["frame_time"].get("render_gpu_p95_native") is not None], 0.95),
+        "server_memory_peak_mb": max(server_memory) if server_memory else None,
+        "client_memory_peak_mb": max(client_memory) if client_memory else None,
+        "server_memory_growth_percent": growth(server_memory),
+        "client_memory_growth_percent": growth(client_memory_by_window),
+        "server_heartbeat_work_p95_ms": _percentile(server_heartbeat_work, 0.95),
+        "ping_rtt_p95_ms": _percentile(rtts, 0.95),
+        "ping_timeout_rate_percent": (100.0 * timeout_count / sent_count) if sent_count else None,
+        "server_frame_over_33_3ms_percent": _percentile([float(s["server"]["frame_time"]["over_33_3ms_pct"]) for s in capture["samples"]], 0.95),
+        "client_frame_over_33_3ms_percent": _percentile([float(c["frame_time"]["over_33_3ms_pct"]) for s in capture["samples"] for c in s.get("clients", []) if c.get("fresh") is True], 0.95),
+    }
+
+
+def _compatibility_key(capture: dict[str, Any]) -> tuple[Any, ...]:
+    run = capture["run"]
+    return (
+        run["scenario"], run["device_profile_id"], run["device_target"], run["capture_mode"],
+        run["network_profile_id"], run["network_latency_ms"], run["network_jitter_ms"],
+        run["network_packet_loss_percent"],
+        run["network_inbound_latency_ms"], run["network_inbound_jitter_ms"], run["network_inbound_packet_loss_percent"],
+        run["network_outbound_latency_ms"], run["network_outbound_jitter_ms"], run["network_outbound_packet_loss_percent"],
+        run["network_simulator_applied"], run["allow_non_studio"], run["place_id"], run["allowed_test_place_id"],
+        run["expected_clients"], run["duration_seconds"], run["sample_interval_seconds"], run["engine_version"], run["project_name"],
+    )
+
+
+def _mad(values: list[float]) -> float:
+    if len(values) < 2:
+        return 0.0
+    center = statistics.median(values)
+    return statistics.median([abs(v - center) for v in values])
+
+
+def compare_captures(baseline: list[dict[str, Any]], candidate: list[dict[str, Any]], config: dict[str, Any]) -> dict[str, Any]:
+    analysis = config["analysis"]
+    minimum = analysis["minimum_repetitions"]
+    issues: list[str] = []
+    if len(baseline) < minimum or len(candidate) < minimum:
+        issues.append(f"At least {minimum} baseline and {minimum} candidate repetitions are required.")
+    for label, group in (("baseline", baseline), ("candidate", candidate)):
+        for capture in group:
+            quality = assess_quality(capture, analysis["minimum_samples"])
+            if quality["status"] != "complete":
+                issues.append(f"{label} run {capture['run']['run_id']} is incomplete: " + "; ".join(quality["issues"]))
+    all_runs = baseline + candidate
+    if all_runs:
+        baseline_ids = {item["run"]["run_id"] for item in baseline}
+        candidate_ids = {item["run"]["run_id"] for item in candidate}
+        if baseline_ids & candidate_ids:
+            issues.append("Baseline and candidate groups reuse run IDs; each run must be unique.")
+        keys = {_compatibility_key(item) for item in all_runs}
+        if len(keys) != 1:
+            issues.append("Baseline and candidate runs do not share the same scenario, engine, device, network, and client-count profile.")
+    for label, group in (("baseline", baseline), ("candidate", candidate)):
+        repetitions = [item["run"]["repetition"] for item in group]
+        if len(repetitions) != len(set(repetitions)):
+            issues.append(f"{label} group contains duplicate repetition numbers.")
+        run_ids = [item["run"]["run_id"] for item in group]
+        if len(run_ids) != len(set(run_ids)):
+            issues.append(f"{label} group contains duplicate run IDs; every capture must be a distinct session.")
+        fingerprints = {item["run"]["build_fingerprint"] for item in group}
+        if len(fingerprints) > 1:
+            issues.append(f"{label} group mixes build fingerprints.")
+    if issues:
+        return {"version": VERSION, "status": "incomplete", "issues": issues, "metrics": {}}
+
+    baseline_by_rep = {item["run"]["repetition"]: item for item in baseline}
+    candidate_by_rep = {item["run"]["repetition"]: item for item in candidate}
+    if set(baseline_by_rep) != set(candidate_by_rep):
+        return {"version": VERSION, "status": "incomplete", "issues": ["Baseline and candidate repetition numbers must match exactly for paired comparison."], "metrics": {}}
+
+    base_values = {k: session_metrics(v) for k, v in baseline_by_rep.items()}
+    cand_values = {k: session_metrics(v) for k, v in candidate_by_rep.items()}
+    metric_policy = {
+        "server_frame_p95_ms": ("frame_time_regression_percent", "lower is better"),
+        "client_frame_p95_ms": ("frame_time_regression_percent", "lower is better"),
+        "client_render_cpu_p95_native": ("frame_time_regression_percent", "lower is better"),
+        "client_render_gpu_p95_native": ("frame_time_regression_percent", "lower is better"),
+        "server_frame_over_33_3ms_percent": ("frame_time_regression_percent", "lower is better"),
+        "client_frame_over_33_3ms_percent": ("frame_time_regression_percent", "lower is better"),
+        "server_memory_peak_mb": ("memory_regression_percent", "lower is better"),
+        "client_memory_peak_mb": ("memory_regression_percent", "lower is better"),
+        "server_heartbeat_work_p95_ms": ("frame_time_regression_percent", "lower is better"),
+        "ping_rtt_p95_ms": ("network_regression_percent", "lower is better"),
+        "ping_timeout_rate_percent": ("network_regression_percent", "lower is better"),
+    }
+    output: dict[str, Any] = {}
+    outcomes: set[str] = set()
+    for metric, (threshold_key, _) in metric_policy.items():
+        paired: list[float] = []
+        base_series: list[float] = []
+        cand_series: list[float] = []
+        for repetition in sorted(base_values):
+            b = base_values[repetition].get(metric)
+            c = cand_values[repetition].get(metric)
+            if b is None or c is None or b == 0:
+                continue
+            base_series.append(float(b))
+            cand_series.append(float(c))
+            paired.append((float(c) - float(b)) / float(b) * 100.0)
+        if len(paired) < minimum:
+            output[metric] = {
+                "status": "insufficient_pairs",
+                "baseline_median": statistics.median(base_series) if base_series else None,
+                "candidate_median": statistics.median(cand_series) if cand_series else None,
+                "change_percent": None,
+                "paired_repetitions": len(paired),
+                "required_repetitions": minimum,
+            }
+            continue
+        center = statistics.median(base_series)
+        base_noise = (1.4826 * _mad(base_series) / center * 100.0) if center > 0 else 0.0
+        candidate_center = statistics.median(cand_series)
+        candidate_noise = (1.4826 * _mad(cand_series) / candidate_center * 100.0) if candidate_center > 0 else 0.0
+        robust_noise = max(base_noise, candidate_noise)
+        threshold = max(float(analysis["noise_floor_percent"]), 2.0 * robust_noise, float(analysis[threshold_key]))
+        change = statistics.median(paired)
+        if change > threshold:
+            status = 
