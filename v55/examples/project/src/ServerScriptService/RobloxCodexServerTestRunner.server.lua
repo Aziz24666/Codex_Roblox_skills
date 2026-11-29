@@ -66,25 +66,31 @@ if not bridge then
     bridge.Parent = ReplicatedStorage
 end
 
+local readyPlayers = {}
 local clientReportsByPlayer = {}
 local clientReports = {}
 local leaveObserved = false
 local leaveCount = 0
+local leaveTargetUserId = nil
 local requestedLeaveSent = false
 local finished = false
 
-Players.PlayerRemoving:Connect(function()
+Players.PlayerRemoving:Connect(function(player)
     leaveCount += 1
-    if leaveOneClient and requestedLeaveSent then
+    if leaveOneClient and leaveTargetUserId ~= nil and player.UserId == leaveTargetUserId then
         leaveObserved = true
     end
 end)
 
 bridge.OnServerEvent:Connect(function(player, action, payload)
+    if action == "ready" then
+        readyPlayers[player.UserId] = true
+        return
+    end
     if action ~= "result" or type(payload) ~= "table" or payload.run_id ~= runId then
         return
     end
-    if clientReportsByPlayer[player] then
+    if clientReportsByPlayer[player.UserId] then
         return
     end
     local status = payload.status
@@ -95,11 +101,12 @@ bridge.OnServerEvent:Connect(function(player, action, payload)
     if type(group) ~= "table" then
         group = { status = "incomplete", total = 0, passed = 0, failed = 0, skipped = 0, tests = {} }
     end
-    clientReportsByPlayer[player] = true
+    clientReportsByPlayer[player.UserId] = true
     table.insert(clientReports, group)
     if leaveOneClient and not requestedLeaveSent then
         requestedLeaveSent = true
-        bridge:FireClient(player, "leave", runId)
+        leaveTargetUserId = player.UserId
+        bridge:FireClient(player, "leave", runId, math.max(1, leaveWaitSeconds - 2))
     end
 end)
 
@@ -135,11 +142,14 @@ local function summarize(result)
         table.insert(tests, entry)
     end
     local status = "incomplete"
-    if result.Status == Enum.TestRunStatus.Pass and result.Total > 0 then
+    if result.Status == Enum.TestRunStatus.Pass
+        and result.Total > 0
+        and result.Passed > 0
+        and result.Failed == 0 then
         status = "passed"
-    elseif result.Status == Enum.TestRunStatus.Fail then
+    elseif result.Status == Enum.TestRunStatus.Fail or result.Failed > 0 then
         status = "failed"
-    elseif result.Total == 0 or result.Status == Enum.TestRunStatus.NoTests then
+    elseif result.Total == 0 or result.Status == Enum.TestRunStatus.NoTests or result.Passed == 0 then
         status = "blocked"
     end
     return {
@@ -165,12 +175,35 @@ local function finish(report)
     end
 end
 
-local function run()
-    local initialDeadline = os.clock() + clientWaitSeconds
-    while #Players:GetPlayers() < initialClients and os.clock() < initialDeadline do
+local function countReadyConnectedPlayers()
+    local count = 0
+    for _, player in Players:GetPlayers() do
+        if readyPlayers[player.UserId] == true then
+            count += 1
+        end
+    end
+    return count
+end
+
+local function waitForReadyPlayers(expectedCount, deadline)
+    while os.clock() < deadline do
+        local connectedCount = #Players:GetPlayers()
+        local readyCount = countReadyConnectedPlayers()
+        if connectedCount > expectedCount then
+            return false, readyCount, connectedCount
+        end
+        if connectedCount == expectedCount and readyCount == expectedCount then
+            return true, readyCount, connectedCount
+        end
         task.wait(0.1)
     end
-    if #Players:GetPlayers() < initialClients then
+    return false, countReadyConnectedPlayers(), #Players:GetPlayers()
+end
+
+local function run()
+    local initialReady, initialReadyCount, initialConnectedCount =
+        waitForReadyPlayers(initialClients, os.clock() + clientWaitSeconds)
+    if not initialReady then
         finish({
             version = "55.0.0",
             run_id = runId,
@@ -181,7 +214,12 @@ local function run()
             clients = {},
             leave_requested = leaveOneClient,
             leave_observed = false,
-            error = "The initial client cohort did not join before the configured timeout.",
+            ready_client_count = initialReadyCount,
+            connected_client_count = initialConnectedCount,
+            error = string.format(
+                "Initial client readiness timed out or the cohort size was unexpected (%d connected, %d ready; expected %d).",
+                initialConnectedCount, initialReadyCount, initialClients
+            ),
         })
         return
     end
@@ -207,11 +245,9 @@ local function run()
         end
     end
 
-    local clientDeadline = os.clock() + clientWaitSeconds
-    while #Players:GetPlayers() < expectedClients and os.clock() < clientDeadline do
-        task.wait(0.1)
-    end
-    if #Players:GetPlayers() < expectedClients then
+    local allClientsReady, allClientsReadyCount, allClientsConnectedCount =
+        waitForReadyPlayers(expectedClients, os.clock() + clientWaitSeconds)
+    if not allClientsReady then
         finish({
             version = "55.0.0",
             run_id = runId,
@@ -222,7 +258,12 @@ local function run()
             clients = {},
             leave_requested = leaveOneClient,
             leave_observed = false,
-            error = "The full client cohort, including late joiners, did not connect.",
+            ready_client_count = allClientsReadyCount,
+            connected_client_count = allClientsConnectedCount,
+            error = string.format(
+                "Full client readiness timed out or the cohort size was unexpected (%d connected, %d ready; expected %d).",
+                allClientsConnectedCount, allClientsReadyCount, expectedClients
+            ),
         })
         return
     end
@@ -239,7 +280,7 @@ local function run()
     end
 
     if leaveOneClient and requestedLeaveSent then
-        local leaveDeadline = os.clock() + leaveWaitSeconds
+        local leaveDeadline = os.clock() + leaveWaitSeconds + 1
         while not leaveObserved and os.clock() < leaveDeadline do
             task.wait(0.1)
         end
@@ -291,8 +332,6 @@ local function run()
         status = "incomplete"
     elseif leaveOneClient and not leaveObserved then
         status = "incomplete"
-    elseif table.find(clientReports, nil) then
-        status = "incomplete"
     else
         for _, client in clientReports do
             if client.status ~= "passed" then
@@ -312,7 +351,9 @@ local function run()
         clients = clientReports,
         leave_requested = leaveOneClient,
         leave_observed = leaveObserved,
-        connected_clients_at_start = expectedClients,
+        connected_clients_at_start = allClientsConnectedCount,
+        ready_clients_at_start = allClientsReadyCount,
+        leave_target_observed = leaveTargetUserId ~= nil and leaveObserved,
         player_leave_events = leaveCount,
         completed_at_unix = os.time(),
     })
