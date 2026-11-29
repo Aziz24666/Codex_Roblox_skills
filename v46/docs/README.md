@@ -1,0 +1,1 @@
+V46 documentation describes the procedural-world generation manifest, chunk lifecycle and instance streaming, device-aware budgets, deterministic generation validation, and CLI boundaries. See [the V46 feature index](../INDEX_V46.md).
