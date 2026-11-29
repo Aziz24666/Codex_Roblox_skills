@@ -3,6 +3,7 @@
 ## Added
 
 - Project-local performance CLI for config initialization, safe source scaffolding, capture validation, diagnostics, and repeated-run comparison.
+- Client/server Luau collectors are disabled by default and require an explicit `SETTINGS.enabled = true` opt-in.
 - Read-only Luau collector for client `PreRender` frame-time samples and server `Stats.HeartbeatTime` / `Stats.PhysicsStepTime` samples.
 - Session memory, aggregate round-trip ping, instance-count, and client draw-call/triangle observations where available.
 - Explicit scenario, build, device, OS, input capability, network-condition, duration, warmup, and player-load metadata.

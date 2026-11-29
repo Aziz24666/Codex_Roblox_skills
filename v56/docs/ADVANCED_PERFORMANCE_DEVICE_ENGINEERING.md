@@ -12,7 +12,7 @@ python TOOLKIT_ROOT/v56/tools/performance.py --project-root . scaffold
 python TOOLKIT_ROOT/v56/tools/performance.py --project-root . validate
 ```
 
-The config is `.roblox-codex/performance.json`. Scaffolding places a LocalScript in `src/StarterPlayer/StarterPlayerScripts/` and a server Script in `src/ServerScriptService/`. It refuses to overwrite existing files. If your Rojo source root differs, edit `source_root` before scaffolding.
+The config is `.roblox-codex/performance.json`. Both copied collector scripts are **disabled by default**; set `SETTINGS.enabled = true` only after reviewing the scenario and intentionally starting a controlled benchmark. Scaffolding places a LocalScript in `src/StarterPlayer/StarterPlayerScripts/` and a server Script in `src/ServerScriptService/`. It refuses to overwrite existing files. If your Rojo source root differs, edit `source_root` before scaffolding.
 
 ## 2. Define a controlled benchmark
 

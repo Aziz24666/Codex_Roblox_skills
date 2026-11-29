@@ -33,7 +33,7 @@ Read [the complete V52 integration guide](https://github.com/Aziz24666/Codex_Rob
 - **Client and server performance capture:** collect frame/render time, server heartbeat/physics time, memory when enabled, ping, instance count, draw calls/triangles, and data throughput from documented Roblox Stats APIs.
 - **Device-aware benchmarking:** record device class/model, OS, input capabilities, scenario, build, player load, duration, warmup, and network profile.
 - **Noise-aware comparison:** require at least three repeated runs per build, matched conditions, consistent metric coverage, median/MAD noise estimates, and explicit incomplete outcomes.
-- **Safe read-only collectors:** no game-state mutation, network impairment, DataStore access, saving, or publishing.
+- **Safe read-only collectors:** disabled by default and opt-in for an intentional capture; no game-state mutation, network impairment, DataStore access, saving, or publishing.
 
 Quick start in a Roblox game project:
 

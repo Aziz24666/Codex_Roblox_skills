@@ -94,6 +94,8 @@ def audit(root: Path) -> list[str]:
         for source in (client, server):
             if "MemoryTrackingEnabled" not in source or "GetTotalMemoryUsageMb" not in source:
                 issues.append("Collector must guard memory sampling with MemoryTrackingEnabled.")
+            if "enabled = false" not in source or "if not SETTINGS.enabled then" not in source:
+                issues.append("Collector must be disabled by default and require explicit opt-in.")
             if "ROBLOX_CODEX_PERF_CAPTURE:" not in source:
                 issues.append("Collector does not emit the documented capture prefix.")
         if "Verification Intelligence and Evidence Engine milestone is not declared complete" not in (root / "ROADMAP_MILESTONE_STATUS.md").read_text(encoding="utf-8"):

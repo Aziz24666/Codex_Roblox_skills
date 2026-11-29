@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 
 local SETTINGS = {
+    enabled = false, -- Change to true only for an explicitly started benchmark session.
     runId = "replace-with-unique-run-id",
     buildId = "replace-with-commit-or-build-id",
     scenarioId = "main-gameplay-loop",
@@ -19,6 +20,11 @@ local SETTINGS = {
     warmupSeconds = 30,
     sampleIntervalSeconds = 0.25,
 }
+
+if not SETTINGS.enabled then
+    warn("Roblox Codex V56 performance collector is disabled. Set SETTINGS.enabled = true to start a controlled capture.")
+    return
+end
 
 local player = Players.LocalPlayer
 local function playerFingerprint(): string

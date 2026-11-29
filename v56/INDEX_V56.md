@@ -2,7 +2,7 @@
 
 ## Deliverables
 
-- Project-local configuration and non-overwriting collector scaffolding.
+- Project-local configuration and non-overwriting collector scaffolding; client/server collectors are opt-in and disabled by default.
 - Client frame/render/memory/network observations and server heartbeat/physics/memory/network observations from Roblox's documented `Stats` API.
 - Explicit scenario, build, device class/model, operating system, input capability, network-profile, player-load, warmup, and duration metadata.
 - Capture validation with bounded JSON size, finite non-negative samples, units, timestamps, and stable player-load evidence.

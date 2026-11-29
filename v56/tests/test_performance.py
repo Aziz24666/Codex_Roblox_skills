@@ -189,6 +189,18 @@ class ComparisonTests(unittest.TestCase):
         after = self.group("candidate", 10, role="server", names=["server_heartbeat_ms"])
         self.assertEqual(performance.compare_runs(before, after)["status"], "improved")
 
+    def test_luau_collectors_are_opt_in_by_default(self):
+        base = Path(performance.__file__).resolve().parents[1] / "examples/project"
+        for relative in (
+            "src/StarterPlayer/StarterPlayerScripts/RobloxCodexPerformanceClient.client.lua",
+            "src/ServerScriptService/RobloxCodexPerformanceServer.server.lua",
+        ):
+            source = (base / relative).read_text(encoding="utf-8")
+            self.assertIn("enabled = false", source)
+            guard = source.index("if not SETTINGS.enabled then")
+            collector = source.index("RunService.PreRender:Connect") if "PreRender:Connect" in source else source.index("RunService.Heartbeat:Connect")
+            self.assertLess(guard, collector)
+
 
 if __name__ == "__main__":
     unittest.main()
