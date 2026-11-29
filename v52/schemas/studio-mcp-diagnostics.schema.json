@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/roblox-codex/v52/studio-mcp-diagnostics.schema.json",
+  "title": "Roblox Studio MCP diagnostics",
+  "type": "object",
+  "required": ["version", "platform", "supported", "launcher_exists", "codex_cli_available", "config_path", "live_connection"],
+  "properties": {
+    "version": { "const": "52.0.0" },
+    "platform": { "type": "string" },
+    "supported": { "type": "boolean" },
+    "launcher_path": { "type": ["string", "null"] },
+    "launcher_exists": { "type": "boolean" },
+    "codex_cli_available": { "type": "boolean" },
+    "config_path": { "type": "string" },
+    "config_state": { "enum": ["missing", "configured", "not_configured", "conflict", "invalid"] },
+    "live_connection": { "const": "not_checked" },
+    "recommendations": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": true
+}
