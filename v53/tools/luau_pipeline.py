@@ -234,13 +234,16 @@ def build(root, config, overwrite=False):
 def doctor(root, config):
     report = {"version": VERSION, "status": "ready", "tools": {}, "source_paths": []}
     for item in config["source_paths"]:
+        entry = {"path": item, "exists": False}
         try:
             path = project_path(root, item)
-            ok = path.is_dir()
+            entry["exists"] = path.is_dir()
+            if not entry["exists"]:
+                entry["error"] = "Configured source directory does not exist."
         except PipelineError as exc:
-            ok, error = False, str(exc)
-        report["source_paths"].append({"path": item, "exists": ok, **({"error": error} if not ok and "error" in locals() else {})})
-        if not ok:
+            entry["error"] = str(exc)
+        report["source_paths"].append(entry)
+        if not entry["exists"]:
             report["status"] = "blocked"
     for name in TOOLS:
         try:
