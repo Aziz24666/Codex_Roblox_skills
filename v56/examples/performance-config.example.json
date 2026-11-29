@@ -3,13 +3,13 @@
   "version": "56.0.0",
   "source_root": "src",
   "project": {
-    "name": "My Roblox Game",
-    "revision": "replace-with-git-commit-or-release",
-    "build_fingerprint": "replace-with-source-and-build-fingerprint"
+    "name": "Example Experience",
+    "revision": "git:replace-with-commit-sha",
+    "build_fingerprint": "replace-with-build-artifact-sha256"
   },
   "benchmark": {
-    "run_id": "replace-with-a-unique-run-id",
-    "scenario": "representative-gameplay",
+    "run_id": "baseline-desktop-001",
+    "scenario": "spawn-area-60-second-loop",
     "repetition": 1,
     "duration_seconds": 300,
     "sample_interval_seconds": 5,
@@ -19,17 +19,17 @@
     "allowed_test_place_id": 0
   },
   "device_profile": {
-    "id": "desktop-reference",
+    "id": "desktop-current-device",
     "target": "desktop",
     "capture_mode": "desktop-reference"
   },
   "network_profile": {
-    "id": "baseline",
+    "id": "wired-broadband",
     "latency_ms": 0,
     "jitter_ms": 0,
     "packet_loss_percent": 0,
-    "inbound": {"latency_ms": 0, "jitter_ms": 0, "packet_loss_percent": 0},
-    "outbound": {"latency_ms": 0, "jitter_ms": 0, "packet_loss_percent": 0},
+    "inbound": { "latency_ms": 25, "jitter_ms": 3, "packet_loss_percent": 0 },
+    "outbound": { "latency_ms": 25, "jitter_ms": 3, "packet_loss_percent": 0 },
     "simulator_applied": false
   },
   "analysis": {
