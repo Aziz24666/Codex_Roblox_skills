@@ -1,9 +1,9 @@
 # Roblox Codex Game Studio Kit
 
-[![V52 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v52-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v52-quality.yml)
+[![V53 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v53-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v53-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current release: V52.0.0 — Roblox Studio MCP Integration.** The cumulative V1–V52 toolkit contains **304 native Codex skills**. V52 connects Codex to Roblox Studio's official built-in MCP server and adds diagnostics, safe Codex configuration, live Studio-session discovery, and human-reviewed workflows.
+**Current release: V53.0.0 — Luau Engineering and Build Automation.** The cumulative V1–V53 toolkit contains **304 native Codex skills**. V53 adds project-aware Luau analysis, lint, formatting checks, and Rojo build orchestration while preserving the prior Studio MCP workflow.
 
 ## What's new in V52
 
@@ -26,6 +26,26 @@ Enable **Assistant → … → Manage MCP Servers → Studio as MCP server** in 
     python v52/tools/studio_mcp.py probe
 
 Read [the complete V52 integration guide](v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
+
+## What's new in V53
+
+- Project-local pipeline configuration for source paths, exclusions, executable commands, timeouts, and Rojo build paths.
+- Luau analyzer, Selene linter, StyLua formatting checks, and Rojo build orchestration.
+- Path boundary protection, bounded subprocess execution, shell execution disabled, and explicit file-write/overwrite switches.
+- Machine-readable reports distinguish passed, failed, blocked, and timeout outcomes.
+
+Quick start in a Roblox game project:
+
+    python v53/tools/luau_pipeline.py --project-root . init
+    python v53/tools/luau_pipeline.py --project-root . doctor --json
+    python v53/tools/luau_pipeline.py --project-root . check --json
+    python v53/tools/luau_pipeline.py --project-root . verify --build --json
+
+Read [the V53 integration guide](v53/docs/LUAU_ENGINEERING_AND_BUILD_AUTOMATION.md). V53 orchestrates installed tools; it does not silently download them. Formatting is check-only by default, and builds do not overwrite existing artifacts unless explicitly requested. A Rojo build is not a Studio playtest.
+
+## V52 foundation — Roblox Studio MCP
+
+V52 connects Codex to Roblox Studio's official built-in MCP server. It provides Studio session discovery, safe Codex config handling, approval boundaries for edits and Luau execution, and documented playtest/Output workflows. See [the V52 Studio MCP guide](v52/docs/STUDIO_MCP_INTEGRATION.md).
 
 ## V51 foundation
 
