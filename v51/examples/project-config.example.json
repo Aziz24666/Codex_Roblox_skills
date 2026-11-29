@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "toolkit_root": "../Codex_Roblox_skills",
+  "skills_dir": ".agents/skills",
+  "preferred_skills": [
+    "roblox-profile-lifecycle-and-session-ownership",
+    "roblox-automated-studio-test-architecture"
+  ],
+  "disabled_skills": [],
+  "planner": {
+    "include_security_review": true,
+    "include_release_handoff": true
+  }
+}

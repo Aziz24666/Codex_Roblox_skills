@@ -1,0 +1,187 @@
+name: V51 Unified Architecture and Integration Foundation Quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v51-quality-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cross-platform:
+    name: V51 tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Compile and run V51 registry tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/registry.py v51/tools/registry.py v51/tools/patch_cumulative_package.py v51/tools/audit_cumulative_package.py v51/tests/test_registry.py
+          python -m unittest discover -s v51/tests -v
+          python -m json.tool v51/schemas/skill-registry.schema.json >/dev/null
+          python -m json.tool v51/schemas/project-config.schema.json >/dev/null
+          python -m json.tool v51/examples/project-config.example.json >/dev/null
+      - name: Smoke-test separate toolkit and project roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="$RUNNER_TEMP/v51-smoke-game"
+          mkdir -p "$project"
+          python v51/tools/registry.py config-init --toolkit-root "$GITHUB_WORKSPACE" --project-root "$project"
+          python v51/tools/registry.py doctor --toolkit-root "$GITHUB_WORKSPACE" --project-root "$project"
+          python v51/tools/registry.py discover --toolkit-root "$GITHUB_WORKSPACE" --project-root "$project"
+          python v51/tools/registry.py install --toolkit-root "$GITHUB_WORKSPACE" --project-root "$project" --allow-partial --dry-run
+          python v51/tools/registry.py plan --toolkit-root "$GITHUB_WORKSPACE" --project-root "$project" --request "Create secure multiplayer checkpoints with DataStore persistence and mobile performance tests"
+          python -m json.tool "$project/.roblox-codex/skill-registry.json" >/dev/null
+          python -m json.tool "$project/.roblox-codex/plan.json" >/dev/null
+
+  cumulative-build:
+    name: Cumulative V1-V51 package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    needs: cross-platform
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Install inherited regression test dependencies
+        run: python -m pip install --disable-pip-version-check -r v43/tests/requirements-test.txt -r v44/tests/requirements-test.txt -r v45/tests/requirements-test.txt -r v46/tests/requirements-test.txt -r v47/tests/requirements-test.txt -r v48/tests/requirements-test.txt -r v49/tests/requirements-test.txt -r v50/tests/requirements-test.txt -r v51/tests/requirements-test.txt
+      - name: Download and unpack published V50 cumulative baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error "https://github.com/Aziz24666/Codex_Roblox_skills/releases/download/v50.0.0/roblox-codex-game-studio-kit-v50.zip" --output "$RUNNER_TEMP/v50.zip"
+          unzip -t "$RUNNER_TEMP/v50.zip"
+          mkdir -p "$RUNNER_TEMP/unpack"
+          unzip -q "$RUNNER_TEMP/v50.zip" -d "$RUNNER_TEMP/unpack"
+          mv "$RUNNER_TEMP/unpack/roblox-codex-game-studio-kit-v50" "$RUNNER_TEMP/roblox-codex-game-studio-kit-v51"
+          echo "PACKAGE_ROOT=$RUNNER_TEMP/roblox-codex-game-studio-kit-v51" >> "$GITHUB_ENV"
+      - name: Test V51 sources and install cumulative overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/registry.py v51/tools/registry.py v51/tools/patch_cumulative_package.py v51/tools/audit_cumulative_package.py v51/tests/test_registry.py
+          python -m unittest discover -s v51/tests -v
+          python v51/tools/patch_cumulative_package.py --package-root "$PACKAGE_ROOT" --source-root "$GITHUB_WORKSPACE"
+          test "$(find "$PACKAGE_ROOT/.agents/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')" = "304"
+          python "$PACKAGE_ROOT/v51/tools/audit_cumulative_package.py" --root "$PACKAGE_ROOT"
+      - name: Run historical regression suites V26-V51
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51; do
+            python -m unittest discover -s "$PACKAGE_ROOT/v$version/tests" -v
+          done
+      - name: Verify complete registry from an external Roblox project
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="$RUNNER_TEMP/v51-external-game-project"
+          mkdir -p "$project"
+          python "$PACKAGE_ROOT/tools/registry.py" config-init --toolkit-root "$PACKAGE_ROOT" --project-root "$project"
+          python "$PACKAGE_ROOT/tools/registry.py" doctor --toolkit-root "$PACKAGE_ROOT" --project-root "$project"
+          python "$PACKAGE_ROOT/tools/registry.py" discover --toolkit-root "$PACKAGE_ROOT" --project-root "$project"
+          python "$PACKAGE_ROOT/tools/registry.py" install --toolkit-root "$PACKAGE_ROOT" --project-root "$project"
+          python "$PACKAGE_ROOT/tools/registry.py" plan --toolkit-root "$PACKAGE_ROOT" --project-root "$project" --request "Build secure multiplayer checkpoints with DataStore persistence, mobile optimization, tests, and release rollback"
+          test "$(find "$project/.agents/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')" = "304"
+          python -c 'import json,sys; p=sys.argv[1]; x=json.load(open(p, encoding="utf-8")); assert x["skill_count"] == 304 and x["complete"]' "$project/.roblox-codex/skill-registry.json"
+          python -c 'import json,sys; p=sys.argv[1]; x=json.load(open(p, encoding="utf-8")); assert x["routing"]["registry_skill_count"] == 304 and len(x["tasks"]) >= 5' "$project/.roblox-codex/plan.json"
+          python -c 'import json,sys; p=sys.argv[1]; x=json.load(open(p, encoding="utf-8")); assert x["managed_skill_count"] == 304' "$project/.roblox-codex/install-manifest.json"
+      - name: Run cumulative audits and package smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51; do
+            python "$PACKAGE_ROOT/v$version/tools/audit_cumulative_package.py" --root "$PACKAGE_ROOT"
+          done
+          python "$PACKAGE_ROOT/tools/repository_audit.py" --root "$PACKAGE_ROOT"
+          python "$PACKAGE_ROOT/v51/tools/audit_cumulative_package.py" --root "$PACKAGE_ROOT"
+          test "$(find "$PACKAGE_ROOT/.agents/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')" = "304"
+      - name: Remove generated files and re-audit package hygiene
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$PACKAGE_ROOT" -type d -name __pycache__ -prune -exec rm -rf {} +
+          find "$PACKAGE_ROOT" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+          find "$PACKAGE_ROOT" -type d \( -name test-output -o -name reports -o -name .pytest_cache \) -prune -exec rm -rf {} +
+          test -z "$(find "$PACKAGE_ROOT" \( -type d -name __pycache__ -o -type f -name '*.pyc' -o -type d -name test-output -o -type d -name reports \) -print -quit)"
+          python "$PACKAGE_ROOT/tools/repository_audit.py" --root "$PACKAGE_ROOT"
+          python "$PACKAGE_ROOT/v51/tools/audit_cumulative_package.py" --root "$PACKAGE_ROOT"
+      - name: Build and compare release archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$(dirname "$PACKAGE_ROOT")"
+          name="$(basename "$PACKAGE_ROOT")"
+          tar -cJf "$RUNNER_TEMP/roblox-codex-game-studio-kit-v51.tar.xz" "$name"
+          zip -qr "$RUNNER_TEMP/roblox-codex-game-studio-kit-v51.zip" "$name"
+          unzip -t "$RUNNER_TEMP/roblox-codex-game-studio-kit-v51.zip"
+          xz -t "$RUNNER_TEMP/roblox-codex-game-studio-kit-v51.tar.xz"
+          mkdir -p "$RUNNER_TEMP/check-zip" "$RUNNER_TEMP/check-tar"
+          unzip -q "$RUNNER_TEMP/roblox-codex-game-studio-kit-v51.zip" -d "$RUNNER_TEMP/check-zip"
+          tar -xJf "$RUNNER_TEMP/roblox-codex-game-studio-kit-v51.tar.xz" -C "$RUNNER_TEMP/check-tar"
+          diff -qr "$RUNNER_TEMP/check-zip/$name" "$RUNNER_TEMP/check-tar/$name"
+          cd "$RUNNER_TEMP"
+          sha256sum roblox-codex-game-studio-kit-v51.zip roblox-codex-game-studio-kit-v51.tar.xz > SHA256SUMS-RELEASE.txt
+          sha256sum --check SHA256SUMS-RELEASE.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: roblox-codex-game-studio-kit-v51
+          path: |
+            ${{ runner.temp }}/roblox-codex-game-studio-kit-v51.zip
+            ${{ runner.temp }}/roblox-codex-game-studio-kit-v51.tar.xz
+            ${{ runner.temp }}/SHA256SUMS-RELEASE.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish V51 GitHub Release
+    if: ${{ github.repository == 'Aziz24666/Codex_Roblox_skills' && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-v51:') }}
+    runs-on: ubuntu-24.04
+    needs: cumulative-build
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: roblox-codex-game-studio-kit-v51
+          path: release-assets
+      - name: Publish versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(git log -1 --format=%B "$GITHUB_SHA" | sed -nE 's/.*\[release-v51:(v51[.][0-9]+[.][0-9]+)\].*/\1/p' | head -n1)"
+          [[ "$tag" =~ ^v51[.][0-9]+[.][0-9]+$ ]]
+          tag_version="$(printf '%s' "$tag" | cut -c2-)"
+          test "$(tr -d '\r\n' < v51/VERSION)" = "$tag_version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/roblox-codex-game-studio-kit-v51.zip release-assets/roblox-codex-game-studio-kit-v51.tar.xz release-assets/SHA256SUMS-RELEASE.txt --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag — Roblox Codex Game Studio Kit" --notes-file RELEASE_NOTES_V51.md --latest
+          else
+            gh release create "$tag" release-assets/roblox-codex-game-studio-kit-v51.zip release-assets/roblox-codex-game-studio-kit-v51.tar.xz release-assets/SHA256SUMS-RELEASE.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag — Roblox Codex Game Studio Kit" --notes-file RELEASE_NOTES_V51.md
+          fi

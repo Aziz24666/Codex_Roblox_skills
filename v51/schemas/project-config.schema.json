@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/roblox-codex/v51/project-config.schema.json",
+  "title": "Roblox Codex V51 Project Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "toolkit_root": {"type": ["string", "null"], "minLength": 1},
+    "skills_dir": {"type": "string", "minLength": 1},
+    "preferred_skills": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"}},
+    "disabled_skills": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"}},
+    "planner": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include_security_review": {"type": "boolean"},
+        "include_release_handoff": {"type": "boolean"}
+      }
+    }
+  }
+}
