@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v53/schemas/luau-pipeline.schema.json",
+  "title": "Roblox Codex V53 Luau pipeline configuration",
+  "type": "object",
+  "required": ["schema_version", "version", "source_paths", "exclude_paths", "project_file", "build_output", "tools", "timeouts"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "version": { "const": "53.0.0" },
+    "source_paths": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "exclude_paths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "project_file": { "type": "string", "minLength": 1 },
+    "build_output": { "type": "string", "minLength": 1 },
+    "tools": {
+      "type": "object",
+      "required": ["luau_analyze", "selene", "stylua", "rojo"],
+      "properties": {
+        "luau_analyze": { "$ref": "#/$defs/tool" },
+        "selene": { "$ref": "#/$defs/tool" },
+        "stylua": { "$ref": "#/$defs/tool" },
+        "rojo": { "$ref": "#/$defs/tool" }
+      },
+      "additionalProperties": false
+    },
+    "timeouts": {
+      "type": "object",
+      "required": ["analysis_seconds", "format_seconds", "build_seconds"],
+      "properties": {
+        "analysis_seconds": { "type": "integer", "minimum": 1, "maximum": 1800 },
+        "format_seconds": { "type": "integer", "minimum": 1, "maximum": 1800 },
+        "build_seconds": { "type": "integer", "minimum": 1, "maximum": 1800 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "tool": {
+      "type": "object",
+      "required": ["enabled", "command"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "command": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

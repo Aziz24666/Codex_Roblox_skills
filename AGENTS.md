@@ -83,3 +83,9 @@ Keep `--toolkit-root` and `--project-root` distinct. Use the canonical registry 
 ## V52 Roblox Studio MCP guardrails
 
 Use only Roblox Studio's official built-in MCP server. Start with `list_roblox_studios`, confirm the intended place, and pass the chosen `studio_id` on every subsequent Studio tool call. Never silently select a session when multiple instances are open. Read project state and relevant scripts before editing. Show scoped changes and obtain explicit user approval before `multi_edit` or state-changing `execute_luau` calls. Treat Luau execution as code execution. Start playtests only for an explained, approved test; collect real Output evidence and stop the playtest when complete. Do not save or publish without explicit approval. V52's CLI probe is read-only and does not prove gameplay correctness.
+
+
+<!-- V53_LUAU_ENGINEERING_AND_BUILD_AUTOMATION -->
+## V53 Luau engineering and build automation guardrails
+
+Use the V53 project-local pipeline to discover Luau source and invoke configured analyzer, linter, formatter, and Rojo tools. Keep toolkit and project roots distinct; reject absolute paths, parent traversal, and symlink traversal. Invoke tools as argument arrays with shell execution disabled and bounded timeouts. Missing tools, non-zero exits, timeouts, empty source sets, and missing build artifacts must never be marked passed. Formatting is check-only unless the user explicitly requests `format --apply`; do not overwrite existing build artifacts without an explicit overwrite flag. A Rojo build is packaging/serialization evidence, not a Studio playtest, gameplay proof, or production publish. Preserve command output and distinguish passed, failed, blocked, and timeout states.

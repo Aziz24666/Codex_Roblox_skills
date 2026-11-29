@@ -1,7 +1,7 @@
-# Current toolkit index
+# Current toolkit index — V53.0.0
 
-The current development version is **V52.0.0 — Roblox Studio MCP Integration** with **304 native Codex skills**. See [INDEX_V52.md](INDEX_V52.md), [the V52 feature index](v52/INDEX_V52.md), and [the V52 integration guide](v52/docs/STUDIO_MCP_INTEGRATION.md).
+**V53.0.0 — Luau Engineering and Build Automation** is the current milestone. See [INDEX_V53.md](INDEX_V53.md), [the V53 feature index](v53/INDEX_V53.md), and [the engineering guide](v53/docs/LUAU_ENGINEERING_AND_BUILD_AUTOMATION.md).
 
-V52 connects Codex to Roblox Studio's official built-in MCP server. It provides documented launcher detection, a safe Codex CLI configuration writer, a read-only live MCP probe, essential Studio tool-surface checks, and explicit multiple-session selection and approval guardrails.
+V53 adds project-aware Luau analysis, Selene lint, StyLua formatting checks, and Rojo build automation. It preserves V1–V52 functionality and all 304 native Codex skills.
 
-V52 preserves the V1–V51 toolkit and skill count. The live probe checks MCP initialization and session discovery only; real Studio edits and gameplay tests must be verified in the user's running Studio session.
+V52.0.0 — Roblox Studio MCP Integration remains available for live Studio inspection, approved script editing, playtests, and Output evidence. A successful static check or Rojo build does not replace a Studio runtime test.
