@@ -99,7 +99,7 @@ def load(root):
     try:
         return validate(json.loads(path.read_text(encoding="utf-8"))), path
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise PipelineError(f"Cannot read pipeline config: {exc}") from exc
+        raise PipelineError(f"Cannot read JSON config: {exc}") from exc
 
 def atomic_json(path: Path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -232,6 +232,20 @@ def build(root, config, overwrite=False):
         else:
             result["artifact_bytes"] = output.stat().st_size
     return result
+
+def load_config(root, allow_missing=False):
+    path = project_path(root, CONFIG.as_posix())
+    if not path.exists() and allow_missing:
+        return defaults(), path
+    return load(root)
+
+# Stable test/integration API names.
+validate_config = validate
+resolve_project_path = project_path
+discover_luau_files = discover
+run_quality = quality
+run_rojo_build = build
+write_json_atomic = atomic_json
 
 def doctor(root, config):
     report = {"version": VERSION, "status": "ready", "tools": {}, "source_paths": []}
