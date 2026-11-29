@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "version": "56.0.0",
+  "run_id": "sample-run-001",
+  "build_id": "sample-build-a",
+  "scenario_id": "main-gameplay-loop",
+  "role": "client",
+  "started_at_utc": "2026-11-29T12:00:00Z",
+  "duration_seconds": 180,
+  "warmup_seconds": 30,
+  "environment": {
+    "device_class": "mobile-low-end",
+    "device_label": "example-device",
+    "os": "example-os-version",
+    "input_capabilities": ["touch"],
+    "network_profile": {"label": "uncontrolled", "latency_ms": null, "jitter_ms": null, "packet_loss_pct": null},
+    "player_count": 1,
+    "session_stable": true
+  },
+  "metrics": {
+    "client_frame_ms": {"unit": "ms", "samples": [16.6, 16.7, 16.8, 16.5, 16.7, 16.9, 16.6, 16.7, 16.8, 16.6, 16.7, 16.6]},
+    "network_ping_ms": {"unit": "ms", "samples": [72, 73, 71, 74, 72, 73, 72, 71, 73, 72, 74, 72]}
+  }
+}
