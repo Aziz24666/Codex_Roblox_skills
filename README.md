@@ -1,9 +1,27 @@
 # Roblox Codex Game Studio Kit
 
 [![V55 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v55-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v55-quality.yml)
+
+[![V54 Quality](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v54-quality.yml/badge.svg)](https://github.com/Aziz24666/Codex_Roblox_skills/actions/workflows/v54-quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Current release: V55.0.0 — Roblox Studio Automated Testing Framework.** The cumulative V1–V55 toolkit preserves **304 native Codex skills**. V55 adds Studio-only TestService suites, plugin-driven multiplayer coordination, UI input and evidence handling while preserving V52 MCP, V53 engineering, and V54 security review.
+**Current release: V55.0.0 — Roblox Studio Automated Testing Framework.** The cumulative V1–V55 toolkit contains **304 native Codex skills**. V55 adds a real Studio-side TestService workflow while preserving V54 security review, V52 Studio MCP, and V53 engineering/build tooling.
+
+## What's new in V55
+
+- Native TestService suites and per-test results, including failed checks, timeouts, skips, and opaque TestIds.
+- Studio plugin controls for solo and 2/4/8-client sessions using StudioTestService.
+- Server/client coordination, client readiness and probes, VirtualInput UI actions, and bounded LogService history.
+- Manifest/scaffold CLI, evidence validation, and exact TestId replay planning.
+- CI verifies the framework, templates, cumulative V1–V55 package, 304-skill registry, and regression suites. CI does not claim to run a real Roblox Studio place.
+
+Quick start in a Roblox game project:
+
+    python v55/tools/studio_test_framework.py --project-root . init
+    python v55/tools/studio_test_framework.py --project-root . scaffold --apply
+    python v55/tools/studio_test_framework.py --project-root . doctor --json
+
+See [the V55 Studio automated testing guide](v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md). Install the scaffolded Studio plugin in a disposable development place. Merge the provided Rojo nodes into the game's existing project mapping; do not overwrite the production project file.
 
 ## What's new in V52
 
@@ -25,25 +43,7 @@ Enable **Assistant → … → Manage MCP Servers → Studio as MCP server** in 
     python v52/tools/studio_mcp.py configure --apply
     python v52/tools/studio_mcp.py probe
 
-Read [the complete V52 integration guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
-
-## What's new in V55
-
-- **Studio-native automated tests:** separate server/client suites using Roblox TestService.
-- **Multiplayer orchestration:** plugin-driven StudioTestService runs with up to eight clients, late joins, and observed client disconnects.
-- **UI interaction:** optional client-side VirtualInput tap sequences with game-specific UI assertions.
-- **RemoteEvent testing:** client tests exercise real remotes; server tests verify server-authoritative state after client reports.
-- **Evidence collection:** bounded Studio Output capture and report validation that rejects incomplete or contradictory results.
-- **Regression scaffolding:** generate intentionally skipped test templates from failed/timeout/unknown test evidence.
-
-Quick start in a Roblox game project:
-
-    python v55/tools/studio_test.py --project-root . init
-    python v55/tools/studio_test.py --project-root . scaffold
-    python v55/tools/studio_test.py --project-root . validate
-    python v55/tools/build_plugin.py --output ./RobloxCodexStudioTestRunner-v55.rbxmx
-
-Read [the V55 Studio automated testing guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v55/docs/ROBLOX_STUDIO_AUTOMATED_TESTING.md). V55 CI compiles the Luau examples and runs cross-platform/cumulative checks; actual Studio playtests still require Roblox Studio. V55 does not save or publish experiences.
+Read [the complete V52 integration guide](v52/docs/STUDIO_MCP_INTEGRATION.md) before the first Studio edit. The probe is read-only and does not prove that gameplay is correct.
 
 ## What's new in V54
 
@@ -58,7 +58,7 @@ Quick start in a Roblox game project:
     python v54/tools/security_audit.py --project-root . doctor --json
     python v54/tools/security_audit.py --project-root . scan --json
 
-Read [the V54 security audit guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v54/docs/ROBLOX_SECURITY_AUDIT.md). A clean heuristic scan is not a security certification; review all findings and test the actual experience.
+Read [the V54 security audit guide](v54/docs/ROBLOX_SECURITY_AUDIT.md). A clean heuristic scan is not a security certification; review all findings and test the actual experience.
 
 ## What's new in V53
 
@@ -74,11 +74,11 @@ Quick start in a Roblox game project:
     python v53/tools/luau_pipeline.py --project-root . check --json
     python v53/tools/luau_pipeline.py --project-root . verify --build --json
 
-Read [the V53 integration guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v53/docs/LUAU_ENGINEERING_AND_BUILD_AUTOMATION.md). V53 orchestrates installed tools; it does not silently download them. Formatting is check-only by default, and builds do not overwrite existing artifacts unless explicitly requested. A Rojo build is not a Studio playtest.
+Read [the V53 integration guide](v53/docs/LUAU_ENGINEERING_AND_BUILD_AUTOMATION.md). V53 orchestrates installed tools; it does not silently download them. Formatting is check-only by default, and builds do not overwrite existing artifacts unless explicitly requested. A Rojo build is not a Studio playtest.
 
 ## V52 foundation — Roblox Studio MCP
 
-V52 connects Codex to Roblox Studio's official built-in MCP server. It provides Studio session discovery, safe Codex config handling, approval boundaries for edits and Luau execution, and documented playtest/Output workflows. See [the V52 Studio MCP guide](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v52/docs/STUDIO_MCP_INTEGRATION.md).
+V52 connects Codex to Roblox Studio's official built-in MCP server. It provides Studio session discovery, safe Codex config handling, approval boundaries for edits and Luau execution, and documented playtest/Output workflows. See [the V52 Studio MCP guide](v52/docs/STUDIO_MCP_INTEGRATION.md).
 
 ## V51 foundation
 
@@ -127,20 +127,19 @@ For a separate game project:
 | V51 | 304 native Codex skills |
 | V52 | 304 native Codex skills |
 | V53 | 304 native Codex skills |
-| V54 | 304 native Codex skills |
-| V55 | 304 native Codex skills |
+| V54 | 304 native Codex skills |\n| V55 | 304 native Codex skills |
 
-Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`; `Current release: V53.0.0`; `Current release: V54.0.0`; `Current release: V55.0.0`. These are retained historical labels for cumulative audit compatibility; V55.0.0 is the current release.
+Historical audit compatibility identifiers: `Current release: V37.0.0`; `Current release: V38.0.0`; `Current release: V39.0.0`; `Current release: V40.0.0`; `Current release: V41.0.0`; `Current release: V42.0.0`; `Current release: V43.0.0`; `Current release: V44.0.0`; `Current release: V45.0.0`; `Current release: V46.0.0`; `Current release: V47.0.0`; `Current release: V48.0.0`; `Current release: V49.0.0`; `Current release: V50.0.0`; `Current release: V51.0.0`; `Current release: V52.0.0`; `Current release: V53.0.0`; `Current release: V54.0.0`; `Current release: V55.0.0`. These are retained historical labels for cumulative audit compatibility; V54.0.0 is the current release.
 
 ## Compatibility and limitations
-
-V55 preserves the full V1–V54 cumulative toolkit and all 304 existing native skills. The Studio test plugin uses TestService, StudioTestService, and VirtualInput only in a local Studio test session. The captured report must include a complete server result and every expected client result before V55 can accept a pass. CI does not execute Studio; runtime acceptance tests remain a Studio task.
 
 V54 preserves the full V1–V53 cumulative toolkit and all 304 existing native skills. Its heuristic scan does not certify an experience as secure and must be paired with human review and runtime testing.
 
 V52 preserves the full V1–V51 cumulative toolkit and all 304 existing native skills. It adds no duplicate skill-count padding. Roblox Studio MCP capabilities depend on the installed Studio build and the tools actually returned by `tools/list`. The V52 probe validates server initialization, essential tool availability, and Studio session discovery; it does not edit scripts or execute Luau.
 
-The official Studio MCP guide currently documents Windows and macOS launcher commands. Linux is reported as unsupported rather than guessed. See [V52 integration documentation](https://github.com/Aziz24666/Codex_Roblox_skills/blob/main/v52/docs/STUDIO_MCP_INTEGRATION.md).
+The official Studio MCP guide currently documents Windows and macOS launcher commands. Linux is reported as unsupported rather than guessed. See [V52 integration documentation](v52/docs/STUDIO_MCP_INTEGRATION.md).
+
+V55 preserves all 304 native skills and adds a real Studio testing harness. Its Python CLI does not launch Studio; only a Studio plugin starts playtests, and results are not passed unless TestService and Output evidence are available. Actual runtime verification must be performed in Roblox Studio.
 
 The existing V51 planner remains deterministic heuristic routing. It proposes tasks but does not autonomously edit game source, run production services, or publish places. Studio changes and production decisions require user review and approval.
 

@@ -1,20 +1,17 @@
 # V55.0.0 — Roblox Studio Automated Testing Framework
 
 ## Added
-
-- Studio-only server and client TestService suites.
-- Plugin-run multiplayer orchestration through StudioTestService, with up to eight simulated clients, late joins, and client leave observation.
-- Client-ready handshakes and structured per-client result collection.
-- Optional client-side UI tap sequences using VirtualInput.
-- LogService MessageOut capture with a bounded log buffer and basic redaction.
-- Project-local CLI for test configuration, safe scaffold creation, structural checks, report validation, and failed-test regression scaffolding.
-- Local Studio plugin .rbxmx builder with Plugin RunContext.
-- Cross-platform Python tests, Luau compile checks, cumulative package patching, and V1–V55 regression audits.
+- Studio plugin controls for solo and 2/4/8-client play sessions using Roblox StudioTestService.
+- Server-side TestService suite registration, filtering, asynchronous execution, per-test results, failed checks, skips, timeouts, and uncaught-error details.
+- Client-agent readiness and probe, experience-GUI click, key, text, and leave-request helpers using VirtualInput where available.
+- Player join readiness and helper hooks for multiplayer/join-leave tests.
+- Bounded LogService history capture with explicit availability and scope.
+- Machine-readable run reports, passed/failed/blocked/incomplete evidence classification, and opaque TestId replay plans.
+- Safe project manifest initialization, no-overwrite Studio/Rojo harness scaffolding, JSON schema, examples, and cross-platform unit tests.
+- Cumulative V1–V55 packaging, 304-skill preservation checks, full regression execution, archive parity, and checksums.
 
 ## Compatibility
-
-Preserves all V1–V54 capabilities and all 304 inherited native Codex skills. No new native skill folders are added.
+Preserves V1–V54 and all 304 native Codex skills. V54's read-only heuristic security scanner remains present. No duplicate skill folders are introduced.
 
 ## Verification boundary
-
-CI can compile V55 Luau scripts and test the Python tooling, report-state rules, project path safety, plugin XML model, and cumulative package. CI does not run Roblox Studio. Real gameplay, server/client coordination, UI interaction, player leave behavior, deliberate failure detection, and Output capture must be validated in a live Studio test session. V55 does not save or publish a place.
+CI tests the Python CLI, manifest, report validation, static harness templates, cumulative regression suites, and release archives. CI does not launch Roblox Studio or claim that a real experience was playtested. A successful result requires a completed TestService run, consistent per-test evidence, all requested clients, and available Output history. Use a disposable development place; the harness does not save or publish experiences.
