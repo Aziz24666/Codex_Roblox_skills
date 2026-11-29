@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/codex-roblox/v48/commerce-plan.schema.json",
+  "title": "Roblox V48 Commerce Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "display_name", "currency", "products", "receipt_fulfillment", "entitlements", "shop_ux", "analytics", "test_plan"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project_id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 64},
+    "display_name": {"type": "string", "minLength": 3, "maxLength": 80},
+    "currency": {"const": "Robux"},
+    "products": {
+      "type": "array", "minItems": 1, "maxItems": 40,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["product_key", "kind", "display_name", "description", "benefit_category", "benefits", "repeatable", "competitive_advantage", "paid_random_reward", "platform_parity", "dynamic_price"],
+        "properties": {
+          "product_key": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 64},
+          "kind": {"enum": ["game_pass", "developer_product", "subscription"]},
+          "marketplace_id": {"type": "integer", "minimum": 1},
+          "subscription_id": {"type": "string", "minLength": 3, "maxLength": 100},
+          "display_name": {"type": "string", "minLength": 2, "maxLength": 60},
+          "description": {"type": "string", "minLength": 10, "maxLength": 240},
+          "benefit_category": {"enum": ["cosmetic", "social", "convenience", "access", "supporter", "content"]},
+          "benefits": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "string", "minLength": 4, "maxLength": 160}},
+          "repeatable": {"type": "boolean"},
+          "competitive_advantage": {"const": false},
+          "paid_random_reward": {"const": false},
+          "platform_parity": {"const": true},
+          "dynamic_price": {"const": true}
+        },
+        "allOf": [
+          {"if": {"properties": {"kind": {"const": "game_pass"}}, "required": ["kind"]}, "then": {"required": ["marketplace_id"], "properties": {"repeatable": {"const": false}}, "not": {"required": ["subscription_id"]}}},
+          {"if": {"properties": {"kind": {"const": "developer_product"}}, "required": ["kind"]}, "then": {"required": ["marketplace_id"], "properties": {"repeatable": {"const": true}}, "not": {"required": ["subscription_id"]}}},
+          {"if": {"properties": {"kind": {"const": "subscription"}}, "required": ["kind"]}, "then": {"required": ["subscription_id"], "properties": {"repeatable": {"const": true}}, "not": {"required": ["marketplace_id"]}}}
+        ]
+      }
+    },
+    "receipt_fulfillment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["api", "server_only", "single_registration_owner", "all_products_registered", "idempotency_key", "durable_write", "grant_and_receipt_state_coupled", "retry_on_missing_player", "retry_on_transient_failure", "client_authoritative_grants", "prompt_finish_used_as_receipt", "success_decision"],
+      "properties": {
+        "api": {"enum": ["BindReceiptHandler", "ProcessReceipt"]},
+        "server_only": {"const": true},
+        "single_registration_owner": {"const": true},
+        "all_products_registered": {"const": true},
+        "idempotency_key": {"const": "PurchaseId"},
+        "durable_write": {"const": "DataStoreService:UpdateAsync"},
+        "grant_and_receipt_state_coupled": {"const": true},
+        "retry_on_missing_player": {"const": true},
+        "retry_on_transient_failure": {"const": true},
+        "client_authoritative_grants": {"const": false},
+        "prompt_finish_used_as_receipt": {"const": false},
+        "success_decision": {"enum": ["Processed", "PurchaseGranted"]}
+      }
+    },
+    "entitlements": {
+      "type": "object", "additionalProperties": false,
+      "required": ["game_pass_ownership_server_checked", "subscription_status_server_checked", "subscription_status_change_handled", "subscription_reconciled_on_join", "subscription_expiry_revokes_only_term_benefits", "same_benefits_across_platforms", "uses_existing_profile_system"],
+      "properties": {
+        "game_pass_ownership_server_checked": {"const": true},
+        "subscription_status_server_checked": {"const": true},
+        "subscription_status_change_handled": {"const": true},
+        "subscription_reconciled_on_join": {"const": true},
+        "subscription_expiry_revokes_only_term_benefits": {"const": true},
+        "same_benefits_across_platforms": {"const": true},
+        "uses_existing_profile_system": {"const": true}
+      }
+    },
+    "shop_ux": {
+      "type": "object", "additionalProperties": false,
+      "required": ["price_fetched_dynamically", "shows_price_before_prompt", "benefits_described_before_prompt", "subscription_price_and_duration_clear", "subscription_cancel_information_clear", "no_fake_discount_or_urgency", "no_restartable_countdowns", "no_pressure_prompts", "no_core_gameplay_paywall", "no_paid_random_rewards", "no_competitive_power_advantage"],
+      "properties": {
+        "price_fetched_dynamically": {"const": true},
+        "shows_price_before_prompt": {"const": true},
+        "benefits_described_before_prompt": {"const": true},
+        "subscription_price_and_duration_clear": {"const": true},
+        "subscription_cancel_information_clear": {"const": true},
+        "no_fake_discount_or_urgency": {"const": true},
+        "no_restartable_countdowns": {"const": true},
+        "no_pressure_prompts": {"const": true},
+        "no_core_gameplay_paywall": {"const": true},
+        "no_paid_random_rewards": {"const": true},
+        "no_competitive_power_advantage": {"const": true}
+      }
+    },
+    "analytics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["track_offer_views", "track_purchase_prompts", "track_server_confirmed_receipts", "track_successful_fulfillment", "track_subscription_status_changes", "aggregate_reporting", "no_personal_data"],
+      "properties": {
+        "track_offer_views": {"const": true},
+        "track_purchase_prompts": {"const": true},
+        "track_server_confirmed_receipts": {"const": true},
+        "track_successful_fulfillment": {"const": true},
+        "track_subscription_status_changes": {"const": true},
+        "aggregate_reporting": {"const": true},
+        "no_personal_data": {"const": true}
+      }
+    },
+    "test_plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["new_purchase", "duplicate_receipt", "receipt_redelivery", "datastore_failure", "player_not_in_server", "unknown_product", "gamepass_ownership_refresh", "subscription_join_reconcile", "subscription_status_change", "subscription_expiry", "price_update", "mobile_gamepad_desktop_shop", "benefit_parity", "accessibility", "no_purchase_prompt_on_core_progress"],
+      "properties": {
+        "new_purchase": {"const": true},
+        "duplicate_receipt": {"const": true},
+        "receipt_redelivery": {"const": true},
+        "datastore_failure": {"const": true},
+        "player_not_in_server": {"const": true},
+        "unknown_product": {"const": true},
+        "gamepass_ownership_refresh": {"const": true},
+        "subscription_join_reconcile": {"const": true},
+        "subscription_status_change": {"const": true},
+        "subscription_expiry": {"const": true},
+        "price_update": {"const": true},
+        "mobile_gamepad_desktop_shop": {"const": true},
+        "benefit_parity": {"const": true},
+        "accessibility": {"const": true},
+        "no_purchase_prompt_on_core_progress": {"const": true}
+      }
+    }
+  }
+}
