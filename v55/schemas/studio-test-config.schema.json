@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/roblox-codex/v55/studio-test-config.schema.json",
+  "title": "Roblox Codex V55 Studio Test Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "version",
+    "source_root",
+    "default_clients",
+    "client_wait_seconds",
+    "client_report_wait_seconds",
+    "leave_wait_seconds"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "version": { "const": "55.0.0" },
+    "source_root": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(^|[/\\\\])\\.\\.([/\\\\]|$))(?![A-Za-z]:)(?!\\\\\\\\).+$"
+    },
+    "default_clients": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "client_wait_seconds": { "type": "integer", "minimum": 1, "maximum": 180 },
+    "client_report_wait_seconds": { "type": "integer", "minimum": 1, "maximum": 180 },
+    "leave_wait_seconds": { "type": "integer", "minimum": 1, "maximum": 60 }
+  }
+}
