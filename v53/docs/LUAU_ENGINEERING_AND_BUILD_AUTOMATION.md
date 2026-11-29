@@ -15,6 +15,14 @@ Review `.roblox-codex/luau-pipeline.json`. The defaults assume source under `src
 
 Install Luau's analyzer, Selene, StyLua, and Rojo using their official distribution channels, then make the commands available on `PATH` or set an explicit executable path in the config. Check the installed versions' `--help` output before adjusting command arguments.
 
+For Roblox projects, configure Selene's Roblox standard library in the project's `selene.toml`:
+
+```toml
+std = "roblox"
+```
+
+This supplies Roblox-specific globals and Roblox lint rules. Projects using TestEZ can follow Selene's Roblox guide for the `roblox+testez` standard and its required test configuration. Selene may generate its Roblox definitions on first use; for network-restricted or tightly controlled environments, follow Selene's pinned-standard-library instructions. V53 itself does not install Selene or download tool binaries.
+
 ## Commands
 
 ```sh
