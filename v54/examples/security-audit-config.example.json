@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "version": "54.0.0",
+  "source_paths": ["src"],
+  "exclude_patterns": ["**/generated/**", "**/vendor/**", "**/Packages/**"],
+  "max_file_bytes": 1048576,
+  "disabled_rules": []
+}
