@@ -162,6 +162,13 @@ class ReportTests(unittest.TestCase):
         with self.assertRaisesRegex(studio_test.StudioTestError, "matching target-player"):
             studio_test.validate_report(value)
 
+    def test_accepts_leave_only_with_matching_target_player_evidence(self):
+        value = self.report()
+        value["leave_requested"] = True
+        value["leave_observed"] = True
+        value["leave_target_observed"] = True
+        self.assertEqual(studio_test.validate_report(value)["status"], "passed")
+
     def test_rejects_no_test_pass(self):
         value = self.report()
         value["server"]["total"] = 0
@@ -273,6 +280,9 @@ class StudioSourceRegressionTests(unittest.TestCase):
         self.assertIn("Players.PlayerRemoving:Connect(function(player)", source)
         self.assertIn("leaveTargetPlayer = player", source)
         self.assertIn("player == leaveTargetPlayer", source)
+        self.assertIn("leaveRemovingObserved = true", source)
+        self.assertIn("Players.ChildRemoved:Connect(function(child)", source)
+        self.assertIn("child == leaveTargetPlayer", source)
 
     def test_client_checks_can_leave_test_before_calling_leave_test(self):
         source = self.source(

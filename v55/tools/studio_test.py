@@ -34,7 +34,8 @@ REQUIRED_MARKERS = {
         "TestService:RegisterSuite", "RunTestsAsync", "StudioTestService:EndTest",
         "OnServerEvent", "AddPlayers", 'action == "ready"',
         "readyPlayers[player] = true", "waitForReadyPlayers(expectedClients",
-        "player == leaveTargetPlayer",
+        "player == leaveTargetPlayer", "Players.ChildRemoved:Connect(function(child)",
+        "child == leaveTargetPlayer",
     ),
     "StarterPlayer/StarterPlayerScripts/RobloxCodexClientTestRunner.client.lua": (
         "TestService:RegisterSuite", "RunTestsAsync", "FireServer", "CanLeaveTest",

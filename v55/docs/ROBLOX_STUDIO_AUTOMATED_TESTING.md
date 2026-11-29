@@ -43,7 +43,7 @@ Edit src/ReplicatedStorage/RobloxCodexTests/ClientTests.lua for client-visible s
 
 Edit src/ReplicatedStorage/RobloxCodexTests/ServerTests.lua for server-authoritative state checks. It runs after client suites report, so use it to verify the actual result of client RemoteEvent interactions. For example, assert that a rejected client request did not change server-owned currency, inventory, rewards, or progression. Adapt the example to your own game schema; V55 does not guess remote names or state locations.
 
-The plugin can start 1–8 clients and add late joiners, with the total limited to eight. The server waits for a ready acknowledgement from every connected client before dispatching the run. Its optional leave test targets one identified client after that client reports; the client retries until CanLeaveTest() returns true, and the server counts the leave only when PlayerRemoving identifies that same player. The run remains incomplete when the selected player does not depart.
+The plugin can start 1–8 clients and add late joiners, with the total limited to eight. The server waits for a ready acknowledgement from every connected client before dispatching the run. Its optional leave test targets one identified client after that client reports; the client retries until CanLeaveTest() returns true, and the server confirms that exact Player through PlayerRemoving followed by the matching Players.ChildRemoved event before counting the departure. The run remains incomplete when the selected player is not actually removed from Players.
 
 ## Results and report validation
 

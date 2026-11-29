@@ -70,6 +70,7 @@ local readyPlayers = {}
 local clientReportsByPlayer = {}
 local clientReports = {}
 local leaveObserved = false
+local leaveRemovingObserved = false
 local leaveCount = 0
 local leaveTargetPlayer = nil
 local requestedLeaveSent = false
@@ -78,6 +79,12 @@ local finished = false
 Players.PlayerRemoving:Connect(function(player)
     leaveCount += 1
     if leaveOneClient and leaveTargetPlayer ~= nil and player == leaveTargetPlayer then
+        leaveRemovingObserved = true
+    end
+end)
+
+Players.ChildRemoved:Connect(function(child)
+    if leaveRemovingObserved and leaveTargetPlayer ~= nil and child == leaveTargetPlayer then
         leaveObserved = true
     end
 end)
