@@ -32,10 +32,13 @@ TEMPLATES = {
 REQUIRED_MARKERS = {
     "ServerScriptService/RobloxCodexServerTestRunner.server.lua": (
         "TestService:RegisterSuite", "RunTestsAsync", "StudioTestService:EndTest",
-        "OnServerEvent", "AddPlayers",
+        "OnServerEvent", "AddPlayers", 'action == "ready"',
+        "readyPlayers[player.UserId] = true", "waitForReadyPlayers(expectedClients",
+        "player.UserId == leaveTargetUserId",
     ),
     "StarterPlayer/StarterPlayerScripts/RobloxCodexClientTestRunner.client.lua": (
-        "TestService:RegisterSuite", "RunTestsAsync", "FireServer", "LeaveTest",
+        "TestService:RegisterSuite", "RunTestsAsync", "FireServer", "CanLeaveTest",
+        "LeaveTest", 'bridge:FireServer("ready")',
     ),
     "ReplicatedStorage/RobloxCodexTests/ServerTests.lua": ("suite:RegisterTest",),
     "ReplicatedStorage/RobloxCodexTests/ClientTests.lua": ("suite:RegisterTest",),
