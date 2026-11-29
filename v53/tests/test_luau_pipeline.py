@@ -70,7 +70,7 @@ class ProjectPathTests(unittest.TestCase):
             config = pipeline.default_config()
             config["exclude_paths"] = ["src/generated"]
             files = pipeline.discover_luau_files(root, config)
-            self.assertEqual([p.name for p in files], ["main.luau", "helper.lua"])
+            self.assertEqual([p.name for p in files], ["helper.lua", "main.luau"])
 
 
 class ToolRunnerTests(unittest.TestCase):
