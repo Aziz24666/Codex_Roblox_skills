@@ -390,3 +390,170 @@ def validate_capture(value: object) -> dict[str, Any]:
             raise PerformanceError(f"samples[{index}].clients must be an array.")
         seen_slots: set[str] = set()
         for ci, client in enumerate(clients):
+
+            if not isinstance(client, dict) or not isinstance(client.get("client_slot"), str) or not client["client_slot"].strip():
+                raise PerformanceError(f"samples[{index}].clients[{ci}] needs a client_slot.")
+            if client["client_slot"] in seen_slots:
+                raise PerformanceError(f"samples[{index}] contains duplicate client slots.")
+            seen_slots.add(client["client_slot"])
+            if not isinstance(client.get("fresh"), bool):
+                raise PerformanceError(f"samples[{index}].clients[{ci}].fresh must be boolean.")
+            if client.get("fresh"):
+                _finite_metric(client.get("memory_mb"), f"samples[{index}].clients[{ci}].memory_mb", allow_none=True)
+                cframe = client.get("frame_time")
+                if not isinstance(cframe, dict):
+                    raise PerformanceError(f"samples[{index}].clients[{ci}].frame_time must be an object.")
+                for key in ("p50_ms", "p95_ms", "p99_ms", "max_ms", "over_16_7ms_pct", "over_33_3ms_pct",
+                            "render_cpu_p50_native", "render_cpu_p95_native", "render_gpu_p50_native", "render_gpu_p95_native"):
+                    _finite_metric(cframe.get(key), f"samples[{index}].clients[{ci}].frame_time.{key}", allow_none=True)
+                network = client.get("network")
+                if not isinstance(network, dict):
+                    raise PerformanceError(f"samples[{index}].clients[{ci}].network must be an object.")
+                for key in ("rtt_p50_ms", "rtt_p95_ms", "jitter_p95_ms"):
+                    _finite_metric(network.get(key), f"samples[{index}].clients[{ci}].network.{key}", allow_none=True)
+                sent = _int(network.get("probe_sent_count"), f"samples[{index}].clients[{ci}].network.probe_sent_count", 0, 1000000)
+                timed_out = _int(network.get("probe_timeout_count"), f"samples[{index}].clients[{ci}].network.probe_timeout_count", 0, 1000000)
+                if timed_out > sent:
+                    raise PerformanceError(f"samples[{index}].clients[{ci}] probe timeouts exceed sent probes.")
+                device = client.get("device")
+                if not isinstance(device, dict):
+                    raise PerformanceError(f"samples[{index}].clients[{ci}].device must be an object.")
+                for key in ("touch_enabled", "keyboard_enabled", "gamepad_enabled"):
+                    if not isinstance(device.get(key), bool):
+                        raise PerformanceError(f"samples[{index}].clients[{ci}].device.{key} must be boolean.")
+                for key in ("viewport_x", "viewport_y"):
+                    _finite_metric(device.get(key), f"samples[{index}].clients[{ci}].device.{key}")
+    summary = value.get("summary")
+    if not isinstance(summary, dict):
+        raise PerformanceError("Capture summary is required; a complete run_end record must be present.")
+    if not isinstance(summary.get("completed"), bool):
+        raise PerformanceError("Capture summary.completed must be boolean.")
+    summary_samples = _int(summary.get("sample_count"), "summary.sample_count", 0, 720)
+    if summary_samples != len(samples):
+        raise PerformanceError("Capture summary.sample_count does not match sample records.")
+    summary_expected = summary.get("expected_clients")
+    if summary_expected is not None:
+        summary_expected = _int(summary_expected, "summary.expected_clients", 1, 200)
+        if summary_expected != run["expected_clients"]:
+            raise PerformanceError("Capture summary.expected_clients does not match run metadata.")
+    summary_observed = summary.get("observed_clients")
+    if summary_observed is not None:
+        _int(summary_observed, "summary.observed_clients", 0, 200)
+    if summary.get("completed") is True and (summary_expected is None or summary_observed is None):
+        raise PerformanceError("A completed capture must include final expected and observed client counts.")
+    imported = value.get("import", {})
+    if not isinstance(imported, dict):
+        raise PerformanceError("Capture import metadata must be an object.")
+    for key in ("markers_seen", "malformed_markers"):
+        if key in imported:
+            _int(imported[key], f"import.{key}", 0, 1000000)
+    return value
+
+
+def load_capture(path: Path) -> dict[str, Any]:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_CAPTURE_BYTES:
+        raise PerformanceError(f"Capture is missing, unsafe, or exceeds {MAX_CAPTURE_BYTES} bytes: {path}")
+    try:
+        return validate_capture(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise PerformanceError(f"Could not read capture: {exc}") from exc
+
+
+def import_output_text(raw_text: str) -> dict[str, Any]:
+    records: list[dict[str, Any]] = []
+    malformed = 0
+    for line in raw_text.splitlines():
+        marker_at = line.find(MARKER)
+        if marker_at < 0:
+            continue
+        payload = line[marker_at + len(MARKER):].strip()
+        try:
+            record = json.loads(payload)
+            if not isinstance(record, dict):
+                raise ValueError("record is not an object")
+            records.append(record)
+        except (json.JSONDecodeError, ValueError):
+            malformed += 1
+    starts = [r for r in records if r.get("record_type") == "run_start"]
+    ends = [r for r in records if r.get("record_type") == "run_end"]
+    samples = [r for r in records if r.get("record_type") == "sample"]
+    if len(starts) != 1:
+        raise PerformanceError(f"Expected exactly one run_start marker; found {len(starts)}.")
+    start = starts[0]
+    run = start.get("run")
+    if not isinstance(run, dict):
+        raise PerformanceError("run_start marker does not contain run metadata.")
+    run = dict(run)
+    if any(r.get("run_id") != run.get("run_id") for r in samples + ends):
+        raise PerformanceError("Output contains mixed run IDs.")
+    if len(ends) > 1:
+        raise PerformanceError("Output contains more than one run_end marker.")
+    summary = ends[0] if ends else {
+        "completed": False,
+        "reason": "run_end marker was not captured",
+        "sample_count": len(samples),
+        "expected_clients": run.get("expected_clients"),
+    }
+    capture = {
+        "schema_version": 1,
+        "toolkit_version": VERSION,
+        "run": run,
+        "summary": {key: value for key, value in summary.items() if key != "record_type"},
+        "samples": samples,
+        "import": {"markers_seen": len(records), "malformed_markers": malformed},
+    }
+    validate_capture(capture)
+    capture["quality"] = assess_quality(capture)
+    return capture
+
+
+def assess_quality(capture: dict[str, Any], minimum_samples: int = 5) -> dict[str, Any]:
+    issues: list[str] = []
+    if capture.get("summary", {}).get("completed") is not True:
+        issues.append("The benchmark did not emit a completed run_end marker.")
+    if len(capture.get("samples", [])) < minimum_samples:
+        issues.append(f"Only {len(capture.get('samples', []))} samples were captured; at least {minimum_samples} are required.")
+    summary = capture.get("summary", {})
+    if summary.get("sample_count") != len(capture.get("samples", [])):
+        issues.append("run_end sample_count does not match the captured sample records.")
+    imported = capture.get("import", {})
+    if imported.get("malformed_markers", 0):
+        issues.append(f"{imported['malformed_markers']} performance marker(s) could not be parsed.")
+    run = capture["run"]
+    if (any(run.get(key, "").lower().startswith(("set-before", "replace", "todo")) for key in ("build_fingerprint", "run_id", "project_revision"))
+            or run.get("project_revision", "").lower() in ("working-tree", "unknown", "unspecified")):
+        issues.append("Run metadata still contains a placeholder project revision, run ID, or build fingerprint.")
+    constrained_network = any(run.get(k, 0) > 0 for k in (
+        "network_latency_ms", "network_jitter_ms", "network_packet_loss_percent",
+        "network_inbound_latency_ms", "network_inbound_jitter_ms", "network_inbound_packet_loss_percent",
+        "network_outbound_latency_ms", "network_outbound_jitter_ms", "network_outbound_packet_loss_percent",
+    ))
+    if constrained_network and run.get("network_simulator_applied") is not True:
+        issues.append("A constrained network profile was declared but its application was not attested.")
+    expected = run.get("expected_clients", 1)
+    observed_slots = {client.get("client_slot") for sample in capture.get("samples", []) for client in sample.get("clients", []) if client.get("fresh") is True}
+    if len(observed_slots) < expected:
+        issues.append(f"Only {len(observed_slots)} distinct client slot(s) supplied fresh samples; {expected} were expected.")
+    if any(not client.get("fresh", False) for sample in capture.get("samples", []) for client in sample.get("clients", [])):
+        issues.append("One or more client sample windows were stale or missing.")
+    first_slots = {client.get("client_slot") for client in capture.get("samples", [{}])[0].get("clients", []) if client.get("fresh") is True}
+    if len(first_slots) < expected:
+        issues.append(f"The first sample window had only {len(first_slots)} fresh client slot(s); {expected} were expected before timing began.")
+    if first_slots and len(first_slots) != expected:
+        issues.append(f"The first sample contained {len(first_slots)} client slots but exactly {expected} were configured.")
+    for index, sample in enumerate(capture.get("samples", []), start=1):
+        slots = {client.get("client_slot") for client in sample.get("clients", []) if client.get("fresh") is True}
+        if slots != first_slots:
+            issues.append(f"Client cohort changed or was incomplete in sample window {index}.")
+            break
+        if sample.get("server", {}).get("player_count") != expected:
+            issues.append(f"Player count differed from the configured cohort in sample window {index}.")
+            break
+    summary_observed = summary.get("observed_clients")
+    if summary_observed != expected:
+        issues.append("The final observed player count did not match the configured cohort.")
+    if summary.get("expected_clients") != expected:
+        issues.append("The run_end expected client count did not match run metadata.")
+    return {"status": "complete" if not issues else "incomplete", "issues": issues, "sample_count": len(capture.get("samples", [])), "observed_client_slots": sorted(observed_slots)}
+
+
