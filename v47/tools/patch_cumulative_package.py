@@ -115,7 +115,7 @@ def patch(package_root: Path, source_root: Path) -> int:
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source / "tools" / "audit_cumulative_package.py", destination)
 
-    for relative in ("README.md", "INDEX.md", "tools/repository_audit.py"):
+    for relative in ("README.md", "INDEX.md"):
         origin = repo / relative
         if not origin.is_file():
             raise ValueError(f"Repository source is missing {relative}.")
