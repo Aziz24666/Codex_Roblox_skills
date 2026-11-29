@@ -1,0 +1,174 @@
+name: V50 Autonomous Game Development Orchestration Quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v50-quality-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cross-platform:
+    name: V50 tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Install V50 test dependency
+        run: python -m pip install --disable-pip-version-check -r v50/tests/requirements-test.txt
+      - name: Compile, test, and run orchestration smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/repository_audit.py tools/project.py v50/tools/project.py v50/tools/patch_cumulative_package.py v50/tools/audit_cumulative_package.py v50/tests/test_project.py
+          python -m unittest discover -s v50/tests -v
+          python -m json.tool v50/schemas/orchestration-plan.schema.json >/dev/null
+          python -m json.tool v50/examples/orchestration-plan.example.json >/dev/null
+          python v50/tools/project.py doctor --root .
+          python v50/tools/project.py analyze --root . --output v50/test-output/project-analysis.json
+          python v50/tools/project.py plan --root . --request "Implement a Roblox server-authoritative player checkpoint and persistence feature with automated tests" --analysis v50/test-output/project-analysis.json --output v50/test-output/plan.json
+          python v50/tools/project.py validate --root . --plan v50/test-output/plan.json
+          python v50/tools/project.py report --root . --plan v50/test-output/plan.json --output v50/test-output/readiness.json
+          printf '{"source":"V50 workflow smoke test"}\n' > v50/test-output/reconnaissance-evidence.json
+          python v50/tools/project.py checkpoint --root . --plan v50/test-output/plan.json --journal v50/test-output/journal.json --task reconnaissance --status in_progress
+          python v50/tools/project.py checkpoint --root . --plan v50/test-output/plan.json --journal v50/test-output/journal.json --task reconnaissance --status completed --evidence v50/test-output/reconnaissance-evidence.json
+          python v50/tools/project.py report --root . --plan v50/test-output/plan.json --journal v50/test-output/journal.json --output v50/test-output/checkpoint-report.json
+
+  cumulative-build:
+    name: Cumulative V1-V50 package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    needs: cross-platform
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Install historical and V50 test dependencies
+        run: python -m pip install --disable-pip-version-check -r v43/tests/requirements-test.txt -r v44/tests/requirements-test.txt -r v45/tests/requirements-test.txt -r v46/tests/requirements-test.txt -r v47/tests/requirements-test.txt -r v48/tests/requirements-test.txt -r v49/tests/requirements-test.txt -r v50/tests/requirements-test.txt
+      - name: Download published V49 cumulative baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error "https://github.com/Aziz24666/Codex_Roblox_skills/releases/download/v49.0.0/roblox-codex-game-studio-kit-v49.zip" --output "$RUNNER_TEMP/v49.zip"
+          unzip -t "$RUNNER_TEMP/v49.zip"
+          mkdir -p "$RUNNER_TEMP/unpack"
+          unzip -q "$RUNNER_TEMP/v49.zip" -d "$RUNNER_TEMP/unpack"
+          mv "$RUNNER_TEMP/unpack/roblox-codex-game-studio-kit-v49" "$RUNNER_TEMP/roblox-codex-game-studio-kit-v50"
+          echo "PACKAGE_ROOT=$RUNNER_TEMP/roblox-codex-game-studio-kit-v50" >> "$GITHUB_ENV"
+      - name: Test V50 source and install cumulative overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile v50/tools/project.py v50/tools/patch_cumulative_package.py v50/tools/audit_cumulative_package.py v50/tests/test_project.py tools/project.py tools/repository_audit.py
+          python -m unittest discover -s v50/tests -v
+          python v50/tools/patch_cumulative_package.py --package-root "$PACKAGE_ROOT" --source-root "$GITHUB_WORKSPACE"
+          test "$(find "$PACKAGE_ROOT/.agents/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')" = "304"
+      - name: Run historical regression suites V26-V50
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50; do
+            python -m unittest discover -s "$PACKAGE_ROOT/v$version/tests" -v
+          done
+      - name: Smoke-test V50 orchestration and audit cumulative package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python "$PACKAGE_ROOT/tools/project.py" doctor --root "$PACKAGE_ROOT"
+          python "$PACKAGE_ROOT/tools/project.py" analyze --root "$PACKAGE_ROOT" --output v50/test-output/project-analysis.json
+          python "$PACKAGE_ROOT/tools/project.py" plan --root "$PACKAGE_ROOT" --request "Implement a server-authoritative persistence and multiplayer checkpoint feature with testing and release review" --analysis v50/test-output/project-analysis.json --output v50/test-output/plan.json
+          python "$PACKAGE_ROOT/tools/project.py" validate --root "$PACKAGE_ROOT" --plan v50/test-output/plan.json
+          python "$PACKAGE_ROOT/tools/project.py" report --root "$PACKAGE_ROOT" --plan v50/test-output/plan.json --output v50/test-output/readiness.json
+          printf '{"source":"V50 cumulative smoke test"}\n' > "$PACKAGE_ROOT/v50/test-output/evidence.json"
+          python "$PACKAGE_ROOT/tools/project.py" checkpoint --root "$PACKAGE_ROOT" --plan v50/test-output/plan.json --journal v50/test-output/journal.json --task reconnaissance --status in_progress
+          python "$PACKAGE_ROOT/tools/project.py" checkpoint --root "$PACKAGE_ROOT" --plan v50/test-output/plan.json --journal v50/test-output/journal.json --task reconnaissance --status completed --evidence v50/test-output/evidence.json
+          python "$PACKAGE_ROOT/tools/project.py" report --root "$PACKAGE_ROOT" --plan v50/test-output/plan.json --journal v50/test-output/journal.json --output v50/test-output/checkpoint-report.json
+          for version in 37 38 39 40 41 42 43 44 45 46 47 48 49 50; do python "$PACKAGE_ROOT/v$version/tools/audit_cumulative_package.py" --root "$PACKAGE_ROOT"; done
+          python "$PACKAGE_ROOT/tools/repository_audit.py" --root "$PACKAGE_ROOT"
+          test "$(find "$PACKAGE_ROOT/.agents/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')" = "304"
+      - name: Remove generated files and re-audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$PACKAGE_ROOT" -type d -name __pycache__ -prune -exec rm -rf {} +
+          find "$PACKAGE_ROOT" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+          find "$PACKAGE_ROOT" -type d \( -name test-output -o -name reports -o -name .pytest_cache \) -prune -exec rm -rf {} +
+          test -z "$(find "$PACKAGE_ROOT" \( -type d -name __pycache__ -o -type f -name '*.pyc' -o -type d -name test-output -o -type d -name reports \) -print -quit)"
+          python "$PACKAGE_ROOT/tools/repository_audit.py" --root "$PACKAGE_ROOT"
+          for version in 37 38 39 40 41 42 43 44 45 46 47 48 49 50; do python "$PACKAGE_ROOT/v$version/tools/audit_cumulative_package.py" --root "$PACKAGE_ROOT"; done
+      - name: Build and compare release archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$(dirname "$PACKAGE_ROOT")"
+          name="$(basename "$PACKAGE_ROOT")"
+          tar -cJf "$RUNNER_TEMP/roblox-codex-game-studio-kit-v50.tar.xz" "$name"
+          zip -qr "$RUNNER_TEMP/roblox-codex-game-studio-kit-v50.zip" "$name"
+          unzip -t "$RUNNER_TEMP/roblox-codex-game-studio-kit-v50.zip"
+          xz -t "$RUNNER_TEMP/roblox-codex-game-studio-kit-v50.tar.xz"
+          mkdir -p "$RUNNER_TEMP/check-zip" "$RUNNER_TEMP/check-tar"
+          unzip -q "$RUNNER_TEMP/roblox-codex-game-studio-kit-v50.zip" -d "$RUNNER_TEMP/check-zip"
+          tar -xJf "$RUNNER_TEMP/roblox-codex-game-studio-kit-v50.tar.xz" -C "$RUNNER_TEMP/check-tar"
+          diff -qr "$RUNNER_TEMP/check-zip/$name" "$RUNNER_TEMP/check-tar/$name"
+          cd "$RUNNER_TEMP"
+          sha256sum roblox-codex-game-studio-kit-v50.zip roblox-codex-game-studio-kit-v50.tar.xz > SHA256SUMS-RELEASE.txt
+          sha256sum --check SHA256SUMS-RELEASE.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: roblox-codex-game-studio-kit-v50
+          path: |
+            ${{ runner.temp }}/roblox-codex-game-studio-kit-v50.zip
+            ${{ runner.temp }}/roblox-codex-game-studio-kit-v50.tar.xz
+            ${{ runner.temp }}/SHA256SUMS-RELEASE.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish V50 GitHub Release
+    if: ${{ github.repository == 'Aziz24666/Codex_Roblox_skills' && github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[release-v50:') || contains(github.event.head_commit.message, '[refresh-v50:')) }}
+    runs-on: ubuntu-24.04
+    needs: cumulative-build
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: roblox-codex-game-studio-kit-v50
+          path: release-assets
+      - name: Publish versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(git log -1 --format=%B "$GITHUB_SHA" | sed -nE 's/.*\[(release-v50|refresh-v50):(v50[.][0-9]+[.][0-9]+)\].*/\2/p' | head -n1)"
+          [[ "$tag" =~ ^v50[.][0-9]+[.][0-9]+$ ]]
+          tag_version="$(printf '%s' "$tag" | cut -c2-)"
+          test "$(tr -d '\r\n' < v50/VERSION)" = "$tag_version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/roblox-codex-game-studio-kit-v50.zip release-assets/roblox-codex-game-studio-kit-v50.tar.xz release-assets/SHA256SUMS-RELEASE.txt --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag — Roblox Codex Game Studio Kit" --notes-file RELEASE_NOTES_V50.md --latest
+          else
+            gh release create "$tag" release-assets/roblox-codex-game-studio-kit-v50.zip release-assets/roblox-codex-game-studio-kit-v50.tar.xz release-assets/SHA256SUMS-RELEASE.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag — Roblox Codex Game Studio Kit" --notes-file RELEASE_NOTES_V50.md
+          fi

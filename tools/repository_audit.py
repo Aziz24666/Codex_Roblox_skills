@@ -34,6 +34,7 @@ EXPECTED_SKILLS_V46 = 288
 EXPECTED_SKILLS_V47 = 292
 EXPECTED_SKILLS_V48 = 296
 EXPECTED_SKILLS_V49 = 300
+EXPECTED_SKILLS_V50 = 304
 EXCLUDED_DIRS = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", ".venv", "venv"}
 SKILL_METADATA = {
     "name": re.compile(r"(?m)^name\s*:\s*['\"]?([a-z0-9][a-z0-9-]*)['\"]?\s*$"),
@@ -130,7 +131,7 @@ def audit(root: Path) -> list[str]:
                     # before the newer version directories have been installed. Defer
                     # those future-version links until the corresponding overlay lands.
                     defer_future_version = False
-                    for newer_version in range(49, 35, -1):
+                    for newer_version in range(50, 35, -1):
                         if not (root / f"v{newer_version}" / "VERSION").is_file() and (
                             target_path == f"INDEX_V{newer_version}.md"
                             or target_path.startswith(f"v{newer_version}/")
@@ -188,6 +189,7 @@ def audit(root: Path) -> list[str]:
     is_v42 = (root / "v42" / "VERSION").is_file()
     is_v43 = (root / "v43" / "VERSION").is_file()
     is_v44 = (root / "v44" / "VERSION").is_file()
+    is_v50 = (root / "v50" / "VERSION").is_file()
     is_v49 = (root / "v49" / "VERSION").is_file()
     is_v48 = (root / "v48" / "VERSION").is_file()
     is_v47 = (root / "v47" / "VERSION").is_file()
@@ -195,7 +197,9 @@ def audit(root: Path) -> list[str]:
     is_v45 = (root / "v45" / "VERSION").is_file()
     is_v27 = (root / "v27" / "VERSION").is_file()
     is_v26 = (root / "v26" / "VERSION").is_file()
-    if is_v49:
+    if is_v50:
+        expected_skills = EXPECTED_SKILLS_V50
+    elif is_v49:
         expected_skills = EXPECTED_SKILLS_V49
     elif is_v48:
         expected_skills = EXPECTED_SKILLS_V48
@@ -523,6 +527,25 @@ def audit(root: Path) -> list[str]:
             ".agents/skills/roblox-contextual-tutorial-and-guidance-systems/SKILL.md",
             ".agents/skills/roblox-onboarding-funnel-analytics-and-iteration/SKILL.md",
             ".agents/skills/roblox-accessible-cross-device-onboarding/SKILL.md",
+        )
+    if is_v50:
+        required += (
+            "INDEX_V50.md", "RELEASE_NOTES_V50.md", "v50/VERSION", "v50/INDEX_V50.md",
+            "v50/tools/project.py", "v50/tools/patch_cumulative_package.py",
+            "v50/tools/audit_cumulative_package.py", "v50/tests/test_project.py",
+            "v50/tests/requirements-test.txt", "v50/schemas/orchestration-plan.schema.json",
+            "v50/examples/orchestration-plan.example.json", "v50/docs/PROJECT_RECONNAISSANCE.md",
+            "v50/docs/TASK_DECOMPOSITION_AND_ROUTING.md", "v50/docs/RECOVERABLE_EXECUTION_AND_CHECKPOINTS.md",
+            "v50/docs/EVIDENCE_AND_RELEASE_READINESS.md", "v50/docs/V50_CLI.md",
+            "tools/project.py",
+            ".agents/skills/roblox-autonomous-project-reconnaissance-and-health/SKILL.md",
+            ".agents/skills/roblox-task-decomposition-and-skill-routing/SKILL.md",
+            ".agents/skills/roblox-recoverable-implementation-orchestration/SKILL.md",
+            ".agents/skills/roblox-evidence-driven-release-readiness-and-handoff/SKILL.md",
+            "v50/skills/roblox-autonomous-project-reconnaissance-and-health/SKILL.md",
+            "v50/skills/roblox-task-decomposition-and-skill-routing/SKILL.md",
+            "v50/skills/roblox-recoverable-implementation-orchestration/SKILL.md",
+            "v50/skills/roblox-evidence-driven-release-readiness-and-handoff/SKILL.md",
         )
     if is_v49:
         required += (

@@ -1,0 +1,41 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Roblox V50 orchestration plan",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["schema_version","tool_version","created_at","project_name","request","routing","analysis_fingerprint","tasks","execution_policy"],
+  "properties":{
+    "schema_version":{"const":1},
+    "tool_version":{"const":"50.0.0"},
+    "created_at":{"type":"string","minLength":1},
+    "project_name":{"type":"string","minLength":1},
+    "request":{"type":"string","minLength":1,"maxLength":4000},
+    "routing":{"type":"object","additionalProperties":false,"required":["method","categories","suggested_skills"],"properties":{
+      "method":{"const":"deterministic-keyword-and-installed-skill-match"},
+      "categories":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
+      "suggested_skills":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}}
+    }},
+    "analysis_fingerprint":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},
+    "tasks":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/task"}},
+    "execution_policy":{"type":"object","additionalProperties":false,"required":["automatic_code_execution","automatic_file_writes","human_review_required_for_scope_and_release","checkpoint_journal_required_for_recoverable_execution"],"properties":{
+      "automatic_code_execution":{"const":false},
+      "automatic_file_writes":{"const":false},
+      "human_review_required_for_scope_and_release":{"const":true},
+      "checkpoint_journal_required_for_recoverable_execution":{"const":true}
+    }}
+  },
+  "$defs":{
+    "task":{"type":"object","additionalProperties":false,"required":["task_id","kind","title","objective","depends_on","suggested_skills","affected_areas","verification","status","requires_human_review"],"properties":{
+      "task_id":{"type":"string","pattern":"^[a-z][a-z0-9_-]{1,47}$"},
+      "kind":{"enum":["inspect","design","implement","verify","handoff","review"]},
+      "title":{"type":"string","minLength":1},
+      "objective":{"type":"string","minLength":1},
+      "depends_on":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
+      "suggested_skills":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},
+      "affected_areas":{"type":"array","items":{"type":"string","minLength":1}},
+      "verification":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},
+      "status":{"const":"planned"},
+      "requires_human_review":{"type":"boolean"}
+    }}
+  }
+}
