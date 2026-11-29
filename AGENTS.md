@@ -110,3 +110,12 @@ Use V54 as a read-only heuristic review, not as a security certification. Treat 
 - Regression scaffolds generated from failures must remain skipped until a developer implements a deterministic reproduction and assertions. Never label a TODO scaffold as a passing regression test.
 - Test fixtures must not mutate production DataStores, publish places, or perform irreversible production actions. V55 does not save places or publish experiences.
 - CI may compile Luau and test the Python/evidence pipeline, but it cannot claim a Studio runtime test passed unless the corresponding Studio session actually ran and returned complete evidence.
+
+<!-- V56_ADVANCED_PERFORMANCE_AND_DEVICE_ENGINEERING -->
+## V56 advanced performance and device engineering
+- Compare only matched scenario, build, device/OS/input, network condition, player-load, warmup and duration groups. Require repeated captures and distinct baseline/candidate build IDs. A validated report or supplied metadata is not proof that the named environment was actually tested.
+- Treat insufficient samples, unmatched groups, missing one-sided metrics and non-comparable zero baselines as incomplete, never as a pass. Distinguish stable-within-noise from improvement and regression; do not claim a gain below measured noise.
+- Frame time is client-side; HeartbeatTime and PhysicsStepTime are server metrics. Interpret process/session memory as broad OS-reported memory, not per-feature allocation. Player:GetNetworkPing is round-trip isolated latency; jitter and packet-loss fields are operator-entered condition metadata, not measurements.
+- Physical-device, mobile thermal, long-session, large-player-count and real network-condition checks require the intended Roblox runtime/device. CI can validate tooling and compile code but cannot claim those measurements.
+- Capture MicroProfiler and Developer Console evidence for deeper diagnosis. Metric-specific suggestions are hypotheses to investigate, not confirmed root causes.
+- Performance collector remains read-only. Do not silently apply network simulation, modify game state, access production DataStores or publish places. Require review and explicit authorization for changes/releases.
