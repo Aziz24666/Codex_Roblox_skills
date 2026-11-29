@@ -72,9 +72,10 @@ def patch(package_root: Path, source_root: Path) -> dict[str, int]:
     module = load_registry_module(registry_source)
     registry = module.build_registry(root)
     if not registry["complete"] or registry["skill_count"] != 304:
+        details = " | ".join(registry["issues"][:20])
         raise ValueError(
             f"V51 registry is not complete: {registry['skill_count']}/{registry['expected_skill_count']}; "
-            f"metadata issues={len(registry['issues'])}."
+            f"metadata issues={len(registry['issues'])}. Details: {details}"
         )
     registry["toolkit_root"] = "."  # portable when extracted to another machine
     manifest = root / ".roblox-codex" / "skill-registry.json"
