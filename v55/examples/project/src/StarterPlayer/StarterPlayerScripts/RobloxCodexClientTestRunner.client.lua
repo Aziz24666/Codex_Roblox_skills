@@ -83,11 +83,14 @@ local function summarize(result)
     end
 
     local status = "incomplete"
-    if result.Status == Enum.TestRunStatus.Pass and result.Total > 0 then
+    if result.Status == Enum.TestRunStatus.Pass
+        and result.Total > 0
+        and result.Passed > 0
+        and result.Failed == 0 then
         status = "passed"
-    elseif result.Status == Enum.TestRunStatus.Fail then
+    elseif result.Status == Enum.TestRunStatus.Fail or result.Failed > 0 then
         status = "failed"
-    elseif result.Total == 0 or result.Status == Enum.TestRunStatus.NoTests then
+    elseif result.Total == 0 or result.Status == Enum.TestRunStatus.NoTests or result.Passed == 0 then
         status = "blocked"
     end
 
@@ -104,13 +107,25 @@ end
 bridge.OnClientEvent:Connect(function(action, runId, options)
     if action == "leave" then
         if type(runId) == "string" and leaveRunId == runId then
-            task.delay(0.2, function()
-                local ok, err = pcall(function()
-                    StudioTestService:LeaveTest()
-                end)
-                if not ok then
-                    warn("[RobloxCodex V55] Client leave request failed: " .. tostring(err))
+            local leaveWaitSeconds = math.clamp(tonumber(options) or 8, 1, 30)
+            task.spawn(function()
+                local deadline = os.clock() + leaveWaitSeconds
+                while os.clock() < deadline do
+                    local canLeaveOk, canLeave = pcall(function()
+                        return StudioTestService:CanLeaveTest()
+                    end)
+                    if canLeaveOk and canLeave == true then
+                        local leaveOk, leaveError = pcall(function()
+                            StudioTestService:LeaveTest()
+                        end)
+                        if not leaveOk then
+                            warn("[RobloxCodex V55] Client leave request failed: " .. tostring(leaveError))
+                        end
+                        return
+                    end
+                    task.wait(0.1)
                 end
+                warn("[RobloxCodex V55] CanLeaveTest did not permit departure before the leave timeout.")
             end)
         end
         return
