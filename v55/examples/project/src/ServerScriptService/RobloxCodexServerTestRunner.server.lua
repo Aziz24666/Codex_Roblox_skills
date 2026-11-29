@@ -71,26 +71,26 @@ local clientReportsByPlayer = {}
 local clientReports = {}
 local leaveObserved = false
 local leaveCount = 0
-local leaveTargetUserId = nil
+local leaveTargetPlayer = nil
 local requestedLeaveSent = false
 local finished = false
 
 Players.PlayerRemoving:Connect(function(player)
     leaveCount += 1
-    if leaveOneClient and leaveTargetUserId ~= nil and player.UserId == leaveTargetUserId then
+    if leaveOneClient and leaveTargetPlayer ~= nil and player == leaveTargetPlayer then
         leaveObserved = true
     end
 end)
 
 bridge.OnServerEvent:Connect(function(player, action, payload)
     if action == "ready" then
-        readyPlayers[player.UserId] = true
+        readyPlayers[player] = true
         return
     end
     if action ~= "result" or type(payload) ~= "table" or payload.run_id ~= runId then
         return
     end
-    if clientReportsByPlayer[player.UserId] then
+    if clientReportsByPlayer[player] then
         return
     end
     local status = payload.status
@@ -101,11 +101,11 @@ bridge.OnServerEvent:Connect(function(player, action, payload)
     if type(group) ~= "table" then
         group = { status = "incomplete", total = 0, passed = 0, failed = 0, skipped = 0, tests = {} }
     end
-    clientReportsByPlayer[player.UserId] = true
+    clientReportsByPlayer[player] = true
     table.insert(clientReports, group)
     if leaveOneClient and not requestedLeaveSent then
         requestedLeaveSent = true
-        leaveTargetUserId = player.UserId
+        leaveTargetPlayer = player
         bridge:FireClient(player, "leave", runId, math.max(1, leaveWaitSeconds - 2))
     end
 end)
@@ -178,7 +178,7 @@ end
 local function countReadyConnectedPlayers()
     local count = 0
     for _, player in Players:GetPlayers() do
-        if readyPlayers[player.UserId] == true then
+        if readyPlayers[player] == true then
             count += 1
         end
     end
@@ -353,7 +353,7 @@ local function run()
         leave_observed = leaveObserved,
         connected_clients_at_start = allClientsConnectedCount,
         ready_clients_at_start = allClientsReadyCount,
-        leave_target_observed = leaveTargetUserId ~= nil and leaveObserved,
+        leave_target_observed = leaveTargetPlayer ~= nil and leaveObserved,
         player_leave_events = leaveCount,
         completed_at_unix = os.time(),
     })
