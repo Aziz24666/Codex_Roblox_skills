@@ -111,7 +111,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish:
-    if: ${{ github.repository == 'Aziz24666/Codex_Roblox_skills' && startsWith(github.ref, 'refs/tags/v52.') }}
+    if: ${{ github.repository == 'Aziz24666/Codex_Roblox_skills' && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-v52:v52.0.0]') }}
     runs-on: ubuntu-24.04
     needs: cumulative-build
     permissions:
@@ -131,8 +131,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="$GITHUB_REF_NAME"
+          tag="v52.0.0"
           [[ "$tag" =~ ^v52[.][0-9]+[.][0-9]+$ ]]
           version="$(printf '%s' "$tag" | cut -c2-)"
           test "$(tr -d '\r\n' < v52/VERSION)" = "$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to overwrite it." >&2
+            exit 1
+          fi
           gh release create "$tag" release-assets/roblox-codex-game-studio-kit-v52.zip release-assets/roblox-codex-game-studio-kit-v52.tar.xz release-assets/SHA256SUMS-RELEASE.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag — Roblox Codex Game Studio Kit" --notes-file RELEASE_NOTES_V52.md
