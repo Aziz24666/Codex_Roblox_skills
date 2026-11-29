@@ -37,7 +37,7 @@ def patch_repository_audit(path: Path) -> None:
     )
     content = _replace_once(
         content, "for newer_version in range(46, 35, -1):",
-        "for newer_version in range(47, 35, -1)", "future-version link scan",
+        "for newer_version in range(47, 35, -1):", "future-version link scan",
     )
     content = _replace_once(
         content, '    is_v46 = (root / "v46" / "VERSION").is_file()',
