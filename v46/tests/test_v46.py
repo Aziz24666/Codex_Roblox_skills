@@ -142,7 +142,9 @@ class ReproducibilityTests(unittest.TestCase):
     def test_seed_change_changes_recipe_fingerprint(self):
         changed = copy.deepcopy(self.baseline)
         changed["world"]["seed"] += 1
+        changed["test_seeds"][0] = changed["world"]["seed"]
         report = v46.compare_manifests(self.baseline, changed)
+        self.assertEqual("compared", report["status"])
         self.assertFalse(report["same_declared_recipe"])
         self.assertIn("world.seed", report["changed_recipe_fields"])
 
